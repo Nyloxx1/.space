@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="25" y1="15" x2="221" y2="234" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#292536"/>
+      <stop offset="1" stop-color="#15151c"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="70" y1="152" x2="173" y2="225" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#51466d"/>
+      <stop offset="1" stop-color="#302a3d"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="72" y1="45" x2="166" y2="139" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b6a8e7"/>
+      <stop offset="1" stop-color="#796c9b"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="120" fill="url(#bg)"/>
+  <circle cx="188" cy="50" r="43" fill="#a99af7" fill-opacity=".08"/>
+  <circle cx="49" cy="174" r="52" fill="#8396e4" fill-opacity=".06"/>
+  <path d="M35 221c7-37 34-57 85-57s78 20 85 57" fill="url(#coat)"/>
+  <path d="M88 166c6 15 17 24 32 24s26-9 32-24l-14-17h-36l-14 17Z" fill="#c69d8c"/>
+  <path d="M72 96c0-46 21-70 57-70 38 0 58 26 58 68v23c0 37-27 66-59 66s-56-29-56-66V96Z" fill="url(#hair)"/>
+  <path d="M75 103c-8-35 5-66 37-79 27-11 60-3 73 18 12 19 9 45 4 60-7-10-12-24-13-41-16 14-48 21-80 17-1 12-8 22-21 25Z" fill="#262330"/>
+  <path d="M87 116c8-6 17-6 25-2m24 0c8-4 17-4 25 2" stroke="#483a4f" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="100" cy="126" r="3" fill="#28232f"/>
+  <circle cx="148" cy="126" r="3" fill="#28232f"/>
+  <path d="M112 149c5 4 12 4 17 0" stroke="#805d6b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M82 220c6-20 20-30 38-30 19 0 32 10 39 30" fill="#403650"/>
+  <path d="m112 191 8 12 8-12" fill="#d2c8e8"/>
+  <circle cx="187" cy="179" r="4" fill="#b9aaf4"/>
+  <path d="m52 64 2 7 7 2-7 2-2 7-2-7-7-2 7-2 2-7Z" fill="#c6b5ff" fill-opacity=".7"/>
+</svg>

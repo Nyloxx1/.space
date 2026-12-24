@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560">
+  <defs>
+    <linearGradient id="night" x1="450" y1="0" x2="450" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#26243c"/><stop offset=".56" stop-color="#514766"/><stop offset="1" stop-color="#191a27"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 370 -410 0 450 185)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c5a9ee" stop-opacity=".4"/><stop offset="1" stop-color="#b395e0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="560" fill="url(#night)"/>
+  <rect width="900" height="560" fill="url(#glow)"/>
+  <circle cx="130" cy="152" r="2" fill="#e6d9fc"/><circle cx="213" cy="102" r="2" fill="#e6d9fc"/>
+  <circle cx="747" cy="142" r="2" fill="#e6d9fc"/><circle cx="682" cy="81" r="2" fill="#e6d9fc"/>
+  <circle cx="418" cy="98" r="2" fill="#e6d9fc"/><circle cx="796" cy="276" r="2" fill="#e6d9fc"/>
+  <path d="M0 397c166-77 257-68 450 0s284 77 450 0v163H0V397Z" fill="#211e2c"/>
+  <path d="M0 460c176-53 258-30 450 24s272 77 450 24" stroke="#87729e" stroke-opacity=".38" stroke-width="2"/>
+  <circle cx="452" cy="261" r="102" stroke="#d4b8ff" stroke-opacity=".58" stroke-width="2"/>
+  <circle cx="452" cy="261" r="77" stroke="#d4b8ff" stroke-opacity=".28" stroke-width="1"/>
+  <path d="M411 260a41 41 0 1 1 82 0c0 23-19 42-41 42s-41-19-41-42Z" fill="#dabfff" fill-opacity=".76"/>
+  <path d="M348 430c4-48 29-78 70-78 26 0 46 12 58 32 11-20 31-32 58-32 42 0 67 30 70 78" fill="#3b334e"/>
+  <circle cx="418" cy="389" r="25" fill="#b898cf"/>
+  <circle cx="510" cy="389" r="25" fill="#8f9bd1"/>
+  <path d="M388 428h63m28 0h63" stroke="#c7b1e6" stroke-opacity=".6" stroke-width="3"/>
+  <text x="54" y="76" fill="#fff" fill-opacity=".75" font-family="sans-serif" font-size="17" letter-spacing="5">SAME CALL / NEW ADVENTURE</text>
+</svg>

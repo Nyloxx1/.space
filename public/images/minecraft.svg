@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560">
+  <defs>
+    <linearGradient id="sky" x1="450" y1="0" x2="450" y2="550" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#27384d"/><stop offset=".6" stop-color="#657d79"/><stop offset="1" stop-color="#a7a678"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="583" y1="173" x2="727" y2="317" gradientUnits="userSpaceOnUse"><stop stop-color="#efd6a4"/><stop offset="1" stop-color="#e6bf87"/></linearGradient>
+  </defs>
+  <rect width="900" height="560" fill="url(#sky)"/>
+  <circle cx="656" cy="238" r="73" fill="#eacb91" fill-opacity=".12"/>
+  <rect x="596" y="178" width="120" height="120" fill="url(#sun)"/>
+  <path d="M0 355h188v69H0zm188-44h115v113H188zm115 53h153v67H303zm153-92h133v159H456zm133 80h128v79H589zm128-61h183v140H717z" fill="#252f31"/>
+  <path d="M0 384h188v67H0zm188-45h115v90H188zm115 38h153v57H303zm153-89h133v146H456zm133 77h128v69H589zm128-58h183v127H717z" fill="#3c5444"/>
+  <path d="M0 432h900v128H0z" fill="#283a2f"/>
+  <path d="M0 432h900v46H0z" fill="#63704c"/>
+  <path d="M34 475h175v85H34zm248-17h113v102H282zm320 5h141v97H602zm204-10h94v107h-94z" fill="#394831"/>
+  <path d="M69 492h91m215-9h110m188 29h77m112-20h35" stroke="#879363" stroke-width="8" stroke-opacity=".58"/>
+  <path d="M385 397h49v52h-49z" fill="#a97a54"/>
+  <path d="M393 365h34v42h-34z" fill="#acbd92"/>
+  <path d="M376 379h17v23h-17zm51-3h15v23h-15z" fill="#acbd92"/>
+  <path d="M403 397h6v6h-6z" fill="#32302b"/>
+  <text x="54" y="76" fill="#fff" fill-opacity=".78" font-family="sans-serif" font-size="17" letter-spacing="5">JUST A LITTLE MORE BUILDING</text>
+</svg>

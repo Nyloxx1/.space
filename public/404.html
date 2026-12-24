@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111114" />
+    <title>404 — Alex</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      if (localStorage.getItem("portfolio-theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+    <style>
+      * { box-sizing: border-box; }
+      body { display: grid; min-height: 100vh; margin: 0; padding: 28px; place-items: center; background: radial-gradient(ellipse at 75% 48%,rgba(132,111,190,.13),transparent 45%),#111114; color: #e9e7ef; font-family: "Segoe UI",sans-serif; }
+      main { width: min(560px,100%); }
+      .brand { display: inline-flex; align-items: center; gap: 10px; color: #e9e7ef; font-size: 13px; font-weight: 650; text-decoration: none; }
+      .sigil { display: grid; width: 31px; height: 31px; place-items: center; border: 1px solid #49425e; border-radius: 10px; background: #211f2a; font-size: 19px; }
+      .sigil span { color: #a99af7; }
+      .code { margin: 110px 0 15px; color: #aaa0cf; font: 10px Consolas,monospace; letter-spacing: .13em; }
+      h1 { margin: 0 0 14px; font-size: clamp(42px,8vw,68px); font-weight: 500; letter-spacing: -.07em; line-height: 1.05; }
+      p { max-width: 370px; margin: 0 0 25px; color: #9995a1; font-size: 12px; line-height: 1.8; }
+      .button { display: inline-flex; min-height: 39px; align-items: center; gap: 10px; border: 1px solid #49425e; border-radius: 8px; padding: 0 13px; background: rgba(169,154,247,.13); color: #e5defc; font-size: 10px; text-decoration: none; }
+      .button:hover { background: rgba(169,154,247,.21); }
+      html[data-theme="light"] body { background: radial-gradient(ellipse at 75% 48%,rgba(132,111,190,.11),transparent 45%),#f5f4f8; color: #292632; }
+      html[data-theme="light"] .brand { color: #302d39; }
+      html[data-theme="light"] .sigil { border-color: #ded8ef; background: #f0edf8; color: #55458d; }
+      html[data-theme="light"] .sigil span { color: #6f5bbb; }
+      html[data-theme="light"] .code { color: #6f5bbb; }
+      html[data-theme="light"] h1 { color: #292632; }
+      html[data-theme="light"] p { color: #716d79; }
+      html[data-theme="light"] .button { border-color: #e0dced; background: rgba(111,91,187,.09); color: #493d78; }
+      html[data-theme="light"] .button:hover { background: rgba(111,91,187,.15); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="brand" href="/"><span class="sigil">a<span>.</span></span><span>alex.space</span></a>
+      <div class="code">404 / LOST IN THE TABS</div>
+      <h1>This page wandered<br />off somewhere.</h1>
+      <p>There is not a page here yet. The rest of the little corner is just one click away.</p>
+      <a class="button" href="/">Back to the beginning ↗</a>
+    </main>
+  </body>
+</html>
