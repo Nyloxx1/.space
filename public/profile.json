@@ -81,12 +81,14 @@
     {
       "title": "Aimlabs",
       "mark": "AIM",
-      "accent": "#8fc9bd"
+      "accent": "#8fc9bd",
+      "icon": "/images/games/aimlabs.svg"
     },
     {
       "title": "Battlefield 6",
       "mark": "BF6",
-      "accent": "#d59c74"
+      "accent": "#d59c74",
+      "icon": "/images/games/battlefield-6.svg"
     },
     {
       "title": "Counter-Strike 2",
@@ -97,48 +99,56 @@
     {
       "title": "Once Human",
       "mark": "OH",
-      "accent": "#7fb8bc"
+      "accent": "#7fb8bc",
+      "icon": "/images/games/once-human.svg"
     },
     {
       "title": "The Crew Motorfest",
       "mark": "CM",
-      "accent": "#e3c36c"
+      "accent": "#e3c36c",
+      "icon": "/images/games/crew-motorfest.svg"
     },
     {
       "title": "Skull and Bones",
       "mark": "S&B",
-      "accent": "#d49a80"
+      "accent": "#d49a80",
+      "icon": "/images/games/skull-and-bones.svg"
     },
     {
       "title": "Grand Theft Auto V",
       "mark": "GTA V",
-      "accent": "#a7bd74"
+      "accent": "#a7bd74",
+      "icon": "/images/games/gta-v.svg"
     },
     {
       "title": "HITMAN World of Assassination",
       "mark": "HIT",
-      "accent": "#c75d69"
+      "accent": "#c75d69",
+      "icon": "/images/games/hitman.svg"
     },
     {
       "title": "Tom Clancy's Rainbow Six Siege",
       "mark": "R6",
-      "accent": "#c8a05e"
+      "accent": "#c8a05e",
+      "icon": "/images/games/rainbow-six.svg"
     },
     {
       "title": "Trackmania",
       "mark": "TM",
-      "accent": "#6ac9c4"
+      "accent": "#6ac9c4",
+      "icon": "/images/games/trackmania.svg"
     },
     {
       "title": "skate.",
       "mark": "sk.",
-      "accent": "#d18f74"
+      "accent": "#d18f74",
+      "icon": "/images/games/skate.svg"
     },
     {
       "title": "Rocket League",
       "mark": "RL",
       "accent": "#79b8f5",
-      "image": "/images/rocket-league.svg"
+      "icon": "/images/games/rocket-league-game.svg"
     },
     {
       "title": "Fortnite",
@@ -162,7 +172,7 @@
       "title": "Minecraft",
       "mark": "MC",
       "accent": "#a6ca8b",
-      "image": "/images/minecraft.svg"
+      "icon": "/images/games/minecraft-game.svg"
     }
   ],
   "connections": [
