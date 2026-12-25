@@ -132,7 +132,10 @@ async function hasValidSession(request: Request, secret: string) {
 
 function isSameOrigin(request: Request) {
   const origin = request.headers.get("Origin");
-  return origin === null || origin === new URL(request.url).origin;
+  if (origin === null || origin === new URL(request.url).origin) return true;
+  return origin === "null" &&
+    request.headers.get("Sec-Fetch-Site") === "same-origin" &&
+    request.headers.get("Sec-Fetch-Mode") === "navigate";
 }
 
 function redirectToOwner(cookie: string) {
