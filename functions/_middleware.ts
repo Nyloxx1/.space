@@ -196,6 +196,22 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     return handleLogin(context.request, context.env);
   }
 
+  if (pathname.startsWith("/owner/spotify/")) {
+    if (context.request.method !== "GET" && context.request.method !== "POST") {
+      return new Response("Method not allowed", {
+        status: 405,
+        headers: { ...Object.fromEntries(responseHeaders("text/plain; charset=utf-8")), Allow: "GET, POST" },
+      });
+    }
+    if (context.request.method === "POST" && !isSameOrigin(context.request)) {
+      return new Response("Forbidden", { status: 403, headers: responseHeaders("text/plain; charset=utf-8") });
+    }
+    if (await hasValidSession(context.request, sessionSecret)) {
+      return context.next();
+    }
+    return loginPage("", 401);
+  }
+
   if (context.request.method !== "GET") {
     return new Response("Method not allowed", {
       status: 405,

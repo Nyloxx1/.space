@@ -12,6 +12,67 @@ const navigation = [
   { label: "Projects", href: "#projects" },
 ];
 
+type SpotifyTimeRange = "short_term" | "medium_term" | "long_term";
+
+interface SpotifyTrack {
+  title: string;
+  artist: string;
+  image: string | null;
+  url: string | null;
+}
+
+interface SpotifyArtist {
+  name: string;
+  image: string | null;
+  url: string | null;
+}
+
+interface SpotifyData {
+  connected: true;
+  isPlaying: boolean;
+  currentTrack: SpotifyTrack | null;
+  topTracks: SpotifyTrack[];
+  topArtists: SpotifyArtist[];
+  timeRange: SpotifyTimeRange;
+  updatedAt: number;
+}
+
+type SpotifyResponse = SpotifyData | { connected: false; message: string };
+
+function spotifyRangeLabel(range: SpotifyTimeRange) {
+  if (range === "short_term") return "4 weeks";
+  if (range === "long_term") return "about 1 year";
+  return "6 months";
+}
+
+function isSpotifyTrack(value: unknown): value is SpotifyTrack {
+  return typeof value === "object" && value !== null &&
+    "title" in value && typeof value.title === "string" &&
+    "artist" in value && typeof value.artist === "string" &&
+    "image" in value && (typeof value.image === "string" || value.image === null) &&
+    "url" in value && (typeof value.url === "string" || value.url === null);
+}
+
+function isSpotifyArtist(value: unknown): value is SpotifyArtist {
+  return typeof value === "object" && value !== null &&
+    "name" in value && typeof value.name === "string" &&
+    "image" in value && (typeof value.image === "string" || value.image === null) &&
+    "url" in value && (typeof value.url === "string" || value.url === null);
+}
+
+function isSpotifyResponse(value: unknown): value is SpotifyResponse {
+  if (typeof value !== "object" || value === null || !("connected" in value)) return false;
+  if (value.connected === false) return "message" in value && typeof value.message === "string";
+  return value.connected === true &&
+    "isPlaying" in value && typeof value.isPlaying === "boolean" &&
+    "currentTrack" in value && (value.currentTrack === null || isSpotifyTrack(value.currentTrack)) &&
+    "topTracks" in value && Array.isArray(value.topTracks) && value.topTracks.every(isSpotifyTrack) &&
+    "topArtists" in value && Array.isArray(value.topArtists) && value.topArtists.every(isSpotifyArtist) &&
+    "timeRange" in value &&
+      (value.timeRange === "short_term" || value.timeRange === "medium_term" || value.timeRange === "long_term") &&
+    "updatedAt" in value && typeof value.updatedAt === "number";
+}
+
 const icons: Record<string, ReactNode> = {
   arrow: <path d="M7 17 17 7M7 7h10v10" />,
   arrowUp: <path d="m6 14 6-6 6 6M12 8v12" />,
@@ -94,7 +155,18 @@ function App() {
     window.location.pathname === "/index.html" ||
     window.location.pathname === "/404.html";
   const isKnownPath = isHomePath || isOwnerPath;
+  const isLocalHost = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
   const profile = useProfileStore().profile;
+  const [spotifyData, setSpotifyData] = useState<SpotifyData | null>(null);
+  const [spotifyRange, setSpotifyRange] = useState<SpotifyTimeRange>("medium_term");
+  const [spotifyNotice, setSpotifyNotice] = useState("");
+  const [spotifyError, setSpotifyError] = useState("");
+  const musicSongs: SpotifyTrack[] = spotifyData
+    ? spotifyData.topTracks
+    : profile.music.songs.map((song) => ({ title: song.title, artist: song.artist, image: null, url: null }));
+  const musicArtists: SpotifyArtist[] = spotifyData
+    ? spotifyData.topArtists
+    : profile.music.artists.map((name) => ({ name, image: null, url: null }));
   const hasAbout = Boolean(profile.about.introduction.trim()) ||
     profile.about.interests.length > 0 ||
     profile.about.favourites.length > 0 ||
@@ -111,12 +183,13 @@ function App() {
   const currentItems = profile.currently.filter((item) => item.label.trim() && item.value.trim());
   const hasCurrent = currentItems.length > 0;
   const hasListeningCard = Boolean(
+    spotifyData ||
     profile.music.currentlyListening.title.trim() ||
     profile.music.currentlyListening.artist.trim() ||
     profile.music.listeningNote.trim() ||
     safeProfileUrl(profile.music.spotifyUrl),
   );
-  const hasMusicPicks = profile.music.songs.length > 0 || profile.music.artists.length > 0;
+  const hasMusicPicks = musicSongs.length > 0 || musicArtists.length > 0 || Boolean(spotifyData);
   const hasMusic = hasListeningCard ||
     hasMusicPicks ||
     profile.music.playlists.length > 0 ||
@@ -147,6 +220,55 @@ function App() {
   const [showTop, setShowTop] = useState(false);
   const [toast, setToast] = useState("");
   const [secretClicks, setSecretClicks] = useState(0);
+
+  useEffect(() => {
+    if (!isHomePath || isLocalHost) return;
+    let active = true;
+    let timeout = 0;
+
+    const refreshSpotify = async () => {
+      try {
+        const response = await fetch(`/api/spotify?time_range=${spotifyRange}`, { cache: "no-store" });
+        const payload: unknown = await response.json();
+        if (!response.ok) {
+          const message = typeof payload === "object" && payload !== null &&
+            "error" in payload && typeof payload.error === "string"
+            ? payload.error
+            : "Spotify data could not be loaded.";
+          throw new Error(message);
+        }
+        if (!isSpotifyResponse(payload)) {
+          throw new Error("Spotify returned data in an unexpected format.");
+        }
+        if (!active) return;
+
+        if (!payload.connected) {
+          setSpotifyData(null);
+          setSpotifyNotice(payload.message);
+          setSpotifyError("");
+          return;
+        }
+
+        setSpotifyData(payload);
+        setSpotifyNotice("");
+        setSpotifyError("");
+        timeout = window.setTimeout(() => void refreshSpotify(), 30_000);
+      } catch (error) {
+        if (!active) return;
+        setSpotifyError(error instanceof Error ? error.message : "Spotify data could not be loaded.");
+        timeout = window.setTimeout(() => void refreshSpotify(), 60_000);
+      }
+    };
+
+    setSpotifyNotice("Checking Spotify connection…");
+    setSpotifyError("");
+    void refreshSpotify();
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [isHomePath, isLocalHost, spotifyRange]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -202,7 +324,7 @@ function App() {
       sectionObserver.disconnect();
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [isHomePath, profile]);
+  }, [isHomePath, profile, spotifyData]);
 
   useEffect(() => {
     if (!isHomePath) return;
@@ -457,44 +579,103 @@ function App() {
           </section>}
 
           {hasMusic && <section className="section music-section" id="music" data-section>
-            <SectionHeading eyebrow="Good songs, on repeat" title="A soundtrack for everything" note="No scrobbler here — just the things I keep coming back to." id="music-title" />
+            <SectionHeading
+              eyebrow={spotifyData ? "Your Spotify listening" : "Good songs, on repeat"}
+              title="A soundtrack for everything"
+              note={spotifyData
+                ? `Top tracks and artists · ${spotifyRangeLabel(spotifyRange)}`
+                : "No scrobbler here — just the things I keep coming back to."}
+              id="music-title"
+            />
             {(hasListeningCard || hasMusicPicks) && <div className={`music-layout${hasListeningCard && hasMusicPicks ? "" : " music-layout-single"}`}>
               {hasListeningCard && <article className="listening-card reveal">
                 <div className="vinyl-record" aria-hidden="true">
-                  <div className="vinyl-center"><span>a.</span></div>
+                  <div className="vinyl-center">
+                    {spotifyData?.currentTrack?.image
+                      ? <img src={spotifyData.currentTrack.image} alt="" />
+                      : <span>a.</span>}
+                  </div>
                 </div>
                 <div className="listening-content">
-                  <div className="card-label"><span className="equalizer"><i /><i /><i /><i /></span> ON MY MIND</div>
+                  <div className="card-label"><span className="equalizer"><i /><i /><i /><i /></span> {spotifyData ? "SPOTIFY RIGHT NOW" : "ON MY MIND"}</div>
                   <h3>A good song<br />changes the room.</h3>
                   <div className="current-track">
                     <span className="current-track-icon"><Icon name="music" size={14} /></span>
-                    <span><b>{profile.music.currentlyListening.title}</b><small>{profile.music.currentlyListening.artist}</small></span>
+                    <span>
+                      {spotifyData?.currentTrack?.url && safeProfileUrl(spotifyData.currentTrack.url) ? (
+                        <a className="current-track-link" href={safeProfileUrl(spotifyData.currentTrack.url)} target="_blank" rel="noreferrer">
+                          <b>{spotifyData.currentTrack.title}</b>
+                        </a>
+                      ) : (
+                        <b>{spotifyData ? spotifyData.currentTrack?.title ?? "Nothing playing right now" : profile.music.currentlyListening.title}</b>
+                      )}
+                      <small>{spotifyData
+                        ? spotifyData.currentTrack?.artist || (spotifyData.isPlaying ? "Playing on Spotify" : "Open Spotify and start a song")
+                        : profile.music.currentlyListening.artist}</small>
+                    </span>
                   </div>
-                  <p>{profile.music.listeningNote}</p>
+                  <p>{spotifyData
+                    ? spotifyData.currentTrack
+                      ? spotifyData.isPlaying ? "Live from Spotify · updates about every 30 seconds." : "Paused on Spotify."
+                      : "Nothing is playing on your Spotify account right now."
+                    : spotifyError || spotifyNotice || profile.music.listeningNote}</p>
+                  {spotifyData && spotifyError && <p className="spotify-error" role="status">{spotifyError}</p>}
                   {safeProfileUrl(profile.music.spotifyUrl) ? (
                     <a className="spotify-link" href={safeProfileUrl(profile.music.spotifyUrl)} target="_blank" rel="noreferrer">
                       <Icon name="spotify" size={16} /> Find me on Spotify <Icon name="arrow" size={14} />
                     </a>
-                  ) : <span className="spotify-hint">Set your Spotify link in the owner portal</span>}
+                  ) : !spotifyData && <span className="spotify-hint">Connect Spotify from the owner portal</span>}
                 </div>
                 <div className="listening-dots" aria-hidden="true">· · · · · · · · ·</div>
               </article>}
               {hasMusicPicks && <article className="card music-picks reveal">
-                <div className="music-tabs"><span className="music-tab-active">ON REPEAT</span><span>THE ROTATION</span></div>
-                {profile.music.songs.length > 0 && <div className="song-list">
-                  {profile.music.songs.map((song, index) => (
+                <div className="music-tabs">
+                  <span className="music-tab-active">{spotifyData ? "TOP TRACKS" : "ON REPEAT"}</span>
+                  {spotifyData && <div className="spotify-range-controls" role="group" aria-label="Top music time range">
+                    {(["short_term", "medium_term", "long_term"] as const).map((range) => (
+                      <button
+                        type="button"
+                        className={spotifyRange === range ? "spotify-range-active" : ""}
+                        aria-pressed={spotifyRange === range}
+                        key={range}
+                        onClick={() => setSpotifyRange(range)}
+                      >
+                        {spotifyRangeLabel(range)}
+                      </button>
+                    ))}
+                  </div>}
+                </div>
+                {musicSongs.length > 0 && <div className="song-list">
+                  {musicSongs.map((song, index) => (
                     <div className="song-row" key={`${song.title}-${index}`}>
                       <span className="song-index">0{index + 1}</span>
-                      <span className={`song-art song-art-${index + 1}`}><Icon name="music" size={15} /></span>
-                      <span className="song-details"><b>{song.title}</b><small>{song.artist}</small></span>
+                      <span className={`song-art song-art-${index + 1}`}>
+                        {spotifyData && song.image
+                          ? <img src={song.image} alt="" loading="lazy" />
+                          : <Icon name="music" size={15} />}
+                      </span>
+                      <span className="song-details">
+                        {song.url && safeProfileUrl(song.url)
+                          ? <a href={safeProfileUrl(song.url)} target="_blank" rel="noreferrer"><b>{song.title}</b></a>
+                          : <b>{song.title}</b>}
+                        <small>{song.artist}</small>
+                      </span>
                       <span className="song-wave" aria-hidden="true"><i /><i /><i /><i /></span>
                     </div>
                   ))}
                 </div>}
-                {profile.music.artists.length > 0 && <div className="artist-strip">
-                  <span className="mini-label">ARTISTS IN THE MIX</span>
-                  <div>{profile.music.artists.map((artist, index) => <span key={`${artist}-${index}`}>{artist}</span>)}</div>
+                {musicArtists.length > 0 && <div className="artist-strip">
+                  <span className="mini-label">{spotifyData ? "TOP ARTISTS" : "ARTISTS IN THE MIX"}</span>
+                  <div>{musicArtists.map((artist, index) => (
+                    <span key={`${artist.name}-${index}`}>
+                      {artist.url && safeProfileUrl(artist.url)
+                        ? <a href={safeProfileUrl(artist.url)} target="_blank" rel="noreferrer">{artist.name}</a>
+                        : artist.name}
+                    </span>
+                  ))}</div>
                 </div>}
+                {spotifyData && musicSongs.length === 0 && musicArtists.length === 0 &&
+                  <p className="spotify-empty">Spotify has not returned top-listening data yet.</p>}
               </article>}
             </div>}
             {profile.music.playlists.length > 0 && <div className="playlist-row">
@@ -510,6 +691,9 @@ function App() {
               <span className="mini-label">ALBUMS I KEEP AROUND</span>
               <div>{profile.music.albums.map((album, index) => <span key={`${album}-${index}`}><i>0{index + 1}</i>{album}</span>)}</div>
             </div>}
+            <a className="stats-for-spotify-link" href="https://www.statsforspotify.com/" target="_blank" rel="noreferrer">
+              Open full stats on Stats for Spotify <Icon name="arrow" size={13} />
+            </a>
           </section>}
 
           {hasSetup && <section className="section setup-section" id="setup" data-section>

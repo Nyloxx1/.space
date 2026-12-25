@@ -54,9 +54,28 @@ The static build has no build-time environment variables. `src/App.tsx` contains
 
 The local game logo files in `public/images/games/` are CC0 Simple Icons where available; the other games use custom monogram tiles rather than unlicensed copied logos.
 
-## Future Cloudflare Pages deployment
+## Optional live Spotify
 
-Nothing is deployed or connected to a hosting account. When you are ready:
+The public music section can show the connected account's current track and Spotify top tracks/artists to every site visitor. It asks for only `user-read-currently-playing` and `user-top-read`, refreshes playback about every 30 seconds, and offers Spotify's short-term (about 4 weeks), medium-term (about 6 months), and long-term (about 1 year) top-item ranges. This integration runs through Cloudflare Pages Functions; `npm run dev` and `npm run preview` keep using the editable manual music fields.
+
+Stats for Spotify does not document a public API for third-party sites to read its account statistics. The site therefore uses Spotify's own Web API for comparable top-track and top-artist lists and includes a link to Stats for Spotify for its separate full-stats experience. Its data is not scraped or copied.
+
+To enable the integration on the existing Cloudflare Pages project:
+
+1. Create a Spotify developer app, add your Spotify account to its allowed users if the app is in Development Mode, and register this exact redirect URI in its settings:
+   `https://yourspace-bfw.pages.dev/api/spotify/callback`
+2. In Cloudflare Pages **Settings → Variables and Secrets**, add `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` as secrets. Add `SPOTIFY_REDIRECT_URI` as a variable with the URI above. Configure the existing `DB` D1 binding in the same environment; this feature does not create another database or binding.
+3. Apply the migration to the existing D1 database (ID `502d048a-cc3a-44a0-b185-ddf2e3542a6d`) from the repository root:
+   ```sh
+   cf d1 migrations apply 502d048a-cc3a-44a0-b185-ddf2e3542a6d --dir migrations
+   ```
+4. Deploy the site, sign in at `/owner`, then choose **Connect Spotify** and approve the requested read-only access. The refresh token stays server-side in D1; it is never included in the public profile or browser bundle. Use **Disconnect** in the owner portal to remove it.
+
+The Pages Functions cache the public listening response briefly to limit Spotify API calls. Do not put Spotify credentials or tokens in `public/profile.json`.
+
+## Cloudflare Pages deployment
+
+The project is a static Vite build with Cloudflare Pages Functions for the owner portal and optional Spotify endpoints. To configure or verify the Pages project:
 
 1. Push the project to a Git provider, then create a Cloudflare Pages project from that repository.
 2. Select **Vite** (or use the custom settings below).

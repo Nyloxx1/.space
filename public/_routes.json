@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/owner", "/owner/*"],
+  "include": ["/owner", "/owner/*", "/api/spotify", "/api/spotify/*"],
   "exclude": []
 }

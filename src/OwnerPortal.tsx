@@ -94,11 +94,42 @@ export default function OwnerPortal({
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [spotifyConfigured, setSpotifyConfigured] = useState(false);
+  const [spotifyConnected, setSpotifyConnected] = useState(false);
+  const [spotifyError, setSpotifyError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!dirty) setDraft(store.profile);
   }, [store.profile, dirty]);
+
+  useEffect(() => {
+    if (isLocalHost) return;
+    let active = true;
+
+    const loadSpotifyStatus = async () => {
+      try {
+        const response = await fetch("/owner/spotify/status", { cache: "no-store" });
+        const result: unknown = await response.json();
+        if (!response.ok || typeof result !== "object" || result === null ||
+            !("configured" in result) || typeof result.configured !== "boolean" ||
+            !("connected" in result) || typeof result.connected !== "boolean") {
+          throw new Error("Spotify connection status could not be loaded.");
+        }
+        if (!active) return;
+        setSpotifyConfigured(result.configured);
+        setSpotifyConnected(result.connected);
+        setSpotifyError("error" in result && typeof result.error === "string" ? result.error : "");
+      } catch (statusError) {
+        if (active) {
+          setSpotifyError(statusError instanceof Error ? statusError.message : "Spotify connection status could not be loaded.");
+        }
+      }
+    };
+
+    void loadSpotifyStatus();
+    return () => { active = false; };
+  }, [isLocalHost]);
 
   function changeValue(path: PathPart[], value: unknown) {
     setDraft((current) => {
@@ -133,6 +164,24 @@ export default function OwnerPortal({
       setError("");
     } catch (resetError) {
       setError(resetError instanceof Error ? resetError.message : "The browser changes could not be cleared.");
+    }
+  }
+
+  async function handleDisconnectSpotify() {
+    try {
+      const response = await fetch("/owner/spotify/disconnect", { method: "POST" });
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const reason = typeof result === "object" && result !== null &&
+          "error" in result && typeof result.error === "string"
+          ? result.error
+          : "Spotify could not be disconnected.";
+        throw new Error(reason);
+      }
+      setSpotifyConnected(false);
+      setSpotifyError("");
+    } catch (disconnectError) {
+      setSpotifyError(disconnectError instanceof Error ? disconnectError.message : "Spotify could not be disconnected.");
     }
   }
 
@@ -359,6 +408,37 @@ export default function OwnerPortal({
         <aside className="owner-notice" role="note">
           <b>Hosted owner access is gated by Cloudflare Pages.</b>
           <span>Set the required Cloudflare secrets before deployment; access fails closed if they are missing. Local development is loopback-only and does not use this gate. Profile edits still save only in this browser; public changes need an exported <code>profile.json</code> and a new deployment.</span>
+        </aside>
+
+        <aside className="owner-spotify-panel" aria-label="Spotify live tracking">
+          <div className="owner-spotify-copy">
+            <b>Live Spotify tracking</b>
+            <p>Connect once to show your current track and your top tracks and artists publicly on the site. Top-listening ranges can be switched between the last 4 weeks, 6 months, and about 1 year.</p>
+            <a className="owner-spotify-external" href="https://www.statsforspotify.com/" target="_blank" rel="noreferrer">
+              Open Stats for Spotify for its full stats view ↗
+            </a>
+          </div>
+          <div className="owner-spotify-actions">
+            {isLocalHost ? (
+              <span className="owner-spotify-state">Connect from the deployed owner portal after setup.</span>
+            ) : spotifyConfigured ? (
+              <>
+                <a className="button button-primary" href="/owner/spotify/connect">
+                  {spotifyConnected ? "Reconnect Spotify" : "Connect Spotify"}
+                </a>
+                {spotifyConnected && (
+                  <button type="button" className="button button-secondary" onClick={() => void handleDisconnectSpotify()}>
+                    Disconnect
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="owner-spotify-state">Spotify API and D1 settings are not configured yet.</span>
+            )}
+            <p className={`owner-spotify-state${spotifyError ? " owner-spotify-state-error" : ""}`} role={spotifyError ? "alert" : "status"}>
+              {spotifyError || (spotifyConnected ? "Spotify is connected." : "Spotify is not connected.")}
+            </p>
+          </div>
         </aside>
 
         {store.loading && <p className="owner-feedback" role="status">Loading the published profile…</p>}
