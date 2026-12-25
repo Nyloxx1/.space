@@ -95,9 +95,49 @@ function App() {
     window.location.pathname === "/404.html";
   const isKnownPath = isHomePath || isOwnerPath;
   const profile = useProfileStore().profile;
-  const currentSpotlight = profile.currently.find(
-    (item) => item.label.toLowerCase() === "working on",
-  ) ?? profile.currently[0];
+  const hasAbout = Boolean(profile.about.introduction.trim()) ||
+    profile.about.interests.length > 0 ||
+    profile.about.favourites.length > 0 ||
+    profile.about.facts.length > 0 ||
+    profile.about.goals.length > 0 ||
+    profile.about.personality.length > 0;
+  const steamProfiles = profile.socialLinks.filter(
+    (social) => social.platform === "steam" && safeProfileUrl(social.url, true),
+  );
+  const hasGaming = profile.games.length > 0 ||
+    profile.gamingMilestones.length > 0 ||
+    steamProfiles.length > 0;
+  const hasConnections = profile.connections.length > 0;
+  const currentItems = profile.currently.filter((item) => item.label.trim() && item.value.trim());
+  const hasCurrent = currentItems.length > 0;
+  const hasListeningCard = Boolean(
+    profile.music.currentlyListening.title.trim() ||
+    profile.music.currentlyListening.artist.trim() ||
+    profile.music.listeningNote.trim() ||
+    safeProfileUrl(profile.music.spotifyUrl),
+  );
+  const hasMusicPicks = profile.music.songs.length > 0 || profile.music.artists.length > 0;
+  const hasMusic = hasListeningCard ||
+    hasMusicPicks ||
+    profile.music.playlists.length > 0 ||
+    profile.music.albums.length > 0;
+  const hasSetup = profile.setup.length > 0;
+  const hasProjects = profile.projects.length > 0;
+  const hasSocials = profile.socialLinks.length > 0;
+  const visibleNavigation = navigation.filter((item) => {
+    switch (item.href) {
+      case "#about": return hasAbout;
+      case "#gaming": return hasGaming;
+      case "#connections": return hasConnections;
+      case "#music": return hasMusic;
+      case "#setup": return hasSetup;
+      case "#projects": return hasProjects;
+      default: return true;
+    }
+  });
+  const currentSpotlight = currentItems.find(
+    (item) => item.label.toLowerCase() === "working on" && item.value.trim(),
+  ) ?? currentItems.find((item) => item.value.trim());
   const [loading, setLoading] = useState(true);
   const [theme, setTheme] = useState<"dark" | "light">(
     () => window.localStorage.getItem("portfolio-theme") === "light" ? "light" : "dark",
@@ -246,7 +286,7 @@ function App() {
             <span /><span />
           </button>
           <nav className={`site-nav ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation">
-            {navigation.map((item) => (
+            {visibleNavigation.map((item) => (
               <a
                 key={item.href}
                 className={activeSection === item.href ? "nav-link nav-link-active" : "nav-link"}
@@ -269,15 +309,17 @@ function App() {
               <Icon name={theme === "dark" ? "sun" : "moon"} size={15} />
               <span className="theme-toggle-copy">{theme === "dark" ? "Light" : "Dark"}</span>
             </button>
-            <a className="nav-contact" href="#socials" onClick={() => setMenuOpen(false)}>
-              Find me <Icon name="arrow" size={14} />
-            </a>
+            {hasSocials && (
+              <a className="nav-contact" href="#socials" onClick={() => setMenuOpen(false)}>
+                Find me <Icon name="arrow" size={14} />
+              </a>
+            )}
           </nav>
         </div>
       </header>
 
       <main id="main-content" className={loading ? "page-content page-loading" : "page-content"}>
-        <section className="hero page-width" id="home">
+        <section className={`hero page-width${hasCurrent ? "" : " hero-no-current"}`} id="home">
           <div className="hero-main">
             <div className="hero-avatar-wrap">
               <img className="hero-avatar" src={profile.profileImage} alt={`${profile.displayName}'s profile photo`} />
@@ -297,35 +339,37 @@ function App() {
                 <span className="meta-handle">@{profile.username}</span>
                 {profile.location && <><span className="meta-divider" /><span>{profile.location}</span></>}
                 <span className="meta-divider" />
-                <a className="meta-link" href="#about">A bit about me <Icon name="chevron" size={14} /></a>
+                {hasAbout && <a className="meta-link" href="#about">A bit about me <Icon name="chevron" size={14} /></a>}
               </div>
             </div>
           </div>
 
-          <aside className="hero-note">
+          {hasCurrent && <aside className="hero-note">
             <div className="note-topline">
               <span className="note-icon"><Icon name="sparkle" size={17} /></span>
               <span>currently, in a nutshell</span>
               <span className="note-live"><i /> self-set</span>
             </div>
-            <p>{currentSpotlight?.value ?? "Taking things as they come."}<br /><span>and keeping good music nearby.</span></p>
+            <p>{currentSpotlight?.value}<br /><span>and keeping good music nearby.</span></p>
             <a href="#currently" className="note-link">A little more <Icon name="arrow" size={14} /></a>
             <div className="note-decoration" aria-hidden="true">✳</div>
-          </aside>
+          </aside>}
         </section>
 
         <div className="page-width">
-          <section className="section about-section" id="about" data-section>
+          {hasAbout && <section className="section about-section" id="about" data-section>
             <SectionHeading eyebrow="The person behind the pixels" title="A little about me" note="A few things that make me, me." id="about-title" />
             <div className="about-grid">
+              {(profile.about.introduction.trim() || profile.about.interests.length > 0) && (
               <article className="card intro-card reveal">
                 <div className="card-label"><span className="tiny-orbit">✳</span> THE SHORT VERSION</div>
-                <p>{profile.about.introduction}</p>
+                {profile.about.introduction.trim() && <p>{profile.about.introduction}</p>}
                 <div className="tag-row">
                   {profile.about.interests.map((interest, index) => <span className="interest-tag" key={`${interest}-${index}`}>{interest}</span>)}
                 </div>
               </article>
-              <article className="card favourites-card reveal">
+              )}
+              {profile.about.favourites.length > 0 && <article className="card favourites-card reveal">
                 <div className="card-label"><Icon name="sparkle" size={15} /> LITTLE FAVOURITES</div>
                 <div className="favourite-list">
                   {profile.about.favourites.map((item, index) => (
@@ -336,31 +380,36 @@ function App() {
                     </div>
                   ))}
                 </div>
-              </article>
-              <article className="card facts-card reveal">
+              </article>}
+              {profile.about.facts.length > 0 && <article className="card facts-card reveal">
                 <div className="card-label"><span className="fact-symbol">?</span> COMPLETELY UNSOLICITED FACTS</div>
                 <ul className="fact-list">
                   {profile.about.facts.map((fact, index) => <li key={`${fact}-${index}`}><span className="fact-bullet">↳</span>{fact}</li>)}
                 </ul>
-              </article>
-              <article className="card goals-card reveal">
+              </article>}
+              {(profile.about.goals.length > 0 || profile.about.personality.length > 0) && <article className="card goals-card reveal">
                 <div>
-                  <div className="card-label"><Icon name="arrow" size={15} /> THINGS I’M AIMING FOR</div>
-                  <p className="goals-intro">Small steps count. These are mine lately.</p>
+                  <div className="card-label"><Icon name="arrow" size={15} />{profile.about.goals.length > 0 ? " THINGS I’M AIMING FOR" : " A FEW PERSONAL DETAILS"}</div>
+                  {profile.about.goals.length > 0 && <p className="goals-intro">Small steps count. These are mine lately.</p>}
                 </div>
-                <div className="goal-list">
+                {profile.about.goals.length > 0 && <div className="goal-list">
                   {profile.about.goals.map((goal, index) => <span key={`${goal}-${index}`}><i /><span>{goal}</span></span>)}
-                </div>
-                <div className="personality-row">
+                </div>}
+                {profile.about.personality.length > 0 && <div className="personality-row">
                   {profile.about.personality.map((trait, index) => <span key={`${trait}-${index}`}>{trait}</span>)}
-                </div>
-              </article>
+                </div>}
+              </article>}
             </div>
-          </section>
+          </section>}
 
-          <section className="section gaming-section" id="gaming" data-section>
-            <SectionHeading eyebrow="Games & game-adjacent apps" title="My game shelf" note={`${profile.games.length} games and tools from my library.`} id="gaming-title" />
-            <div className="game-library-grid">
+          {hasGaming && <section className="section gaming-section" id="gaming" data-section>
+            <SectionHeading
+              eyebrow="Games & game-adjacent apps"
+              title={profile.games.length > 0 ? "My game shelf" : "A little gaming"}
+              note={profile.games.length > 0 ? `${profile.games.length} games and tools from my library.` : undefined}
+              id="gaming-title"
+            />
+            {profile.games.length > 0 && <div className="game-library-grid">
               {profile.games.map((game, index) => (
                 <article className="game-tile reveal" key={`${game.title}-${index}`} style={{ "--game-accent": game.accent } as React.CSSProperties}>
                   <span className={`game-tile-mark ${game.image ? "game-tile-mark-image" : game.icon ? "game-tile-mark-logo" : ""}`} aria-hidden="true">
@@ -370,26 +419,26 @@ function App() {
                   <span className="game-tile-index">{String(index + 1).padStart(2, "0")}</span>
                 </article>
               ))}
-            </div>
-            <div className="gaming-footer reveal">
-              <div className="gaming-milestones">
+            </div>}
+            {(profile.gamingMilestones.length > 0 || steamProfiles.length > 0 || profile.games.length > 0) && <div className="gaming-footer reveal">
+              {profile.gamingMilestones.length > 0 && <div className="gaming-milestones">
                 <span className="mini-label">LITTLE MILESTONES</span>
                 <div className="milestone-list">
                   {profile.gamingMilestones.map((milestone, index) => <span key={`${milestone}-${index}`}><i>0{index + 1}</i>{milestone}</span>)}
                 </div>
-              </div>
-              <div className="gaming-links">
-                {profile.socialLinks.filter((social) => social.platform === "steam" && safeProfileUrl(social.url, true)).map((social, index) => (
+              </div>}
+              {(steamProfiles.length > 0 || profile.games.length > 0) && <div className="gaming-links">
+                {steamProfiles.map((social, index) => (
                   <a className="outline-link" href={safeProfileUrl(social.url, true)} target="_blank" rel="noreferrer" key={`${social.platform}-${index}`}>
                     <Icon name="steam" size={15} /> Steam profile <Icon name="arrow" size={13} />
                   </a>
                 ))}
-                <span className="manual-note">No live stats · all details are hand-edited</span>
-              </div>
-            </div>
-          </section>
+                {profile.games.length > 0 && <span className="manual-note">No live stats · all details are hand-edited</span>}
+              </div>}
+            </div>}
+          </section>}
 
-          <section className="section connections-section" id="connections" data-section>
+          {hasConnections && <section className="section connections-section" id="connections" data-section>
             <SectionHeading
               eyebrow="The apps I use"
               title="Profile connections"
@@ -405,12 +454,12 @@ function App() {
               <span className="footnote-spark">↳</span>
               Add a real profile URL and handle in the owner portal. Empty links stay non-clickable.
             </div>
-          </section>
+          </section>}
 
-          <section className="section music-section" id="music" data-section>
+          {hasMusic && <section className="section music-section" id="music" data-section>
             <SectionHeading eyebrow="Good songs, on repeat" title="A soundtrack for everything" note="No scrobbler here — just the things I keep coming back to." id="music-title" />
-            <div className="music-layout">
-              <article className="listening-card reveal">
+            {(hasListeningCard || hasMusicPicks) && <div className={`music-layout${hasListeningCard && hasMusicPicks ? "" : " music-layout-single"}`}>
+              {hasListeningCard && <article className="listening-card reveal">
                 <div className="vinyl-record" aria-hidden="true">
                   <div className="vinyl-center"><span>a.</span></div>
                 </div>
@@ -429,10 +478,10 @@ function App() {
                   ) : <span className="spotify-hint">Set your Spotify link in the owner portal</span>}
                 </div>
                 <div className="listening-dots" aria-hidden="true">· · · · · · · · ·</div>
-              </article>
-              <article className="card music-picks reveal">
+              </article>}
+              {hasMusicPicks && <article className="card music-picks reveal">
                 <div className="music-tabs"><span className="music-tab-active">ON REPEAT</span><span>THE ROTATION</span></div>
-                <div className="song-list">
+                {profile.music.songs.length > 0 && <div className="song-list">
                   {profile.music.songs.map((song, index) => (
                     <div className="song-row" key={`${song.title}-${index}`}>
                       <span className="song-index">0{index + 1}</span>
@@ -441,14 +490,14 @@ function App() {
                       <span className="song-wave" aria-hidden="true"><i /><i /><i /><i /></span>
                     </div>
                   ))}
-                </div>
-                <div className="artist-strip">
+                </div>}
+                {profile.music.artists.length > 0 && <div className="artist-strip">
                   <span className="mini-label">ARTISTS IN THE MIX</span>
                   <div>{profile.music.artists.map((artist, index) => <span key={`${artist}-${index}`}>{artist}</span>)}</div>
-                </div>
-              </article>
-            </div>
-            <div className="playlist-row">
+                </div>}
+              </article>}
+            </div>}
+            {profile.music.playlists.length > 0 && <div className="playlist-row">
               {profile.music.playlists.map((playlist, index) => (
                 <a className={`playlist-card reveal ${!safeProfileUrl(playlist.url) ? "playlist-disabled" : ""}`} href={safeProfileUrl(playlist.url) || undefined} target={safeProfileUrl(playlist.url) ? "_blank" : undefined} rel={safeProfileUrl(playlist.url) ? "noreferrer" : undefined} aria-disabled={!safeProfileUrl(playlist.url)} key={`${playlist.title}-${index}`}>
                   <span className={`playlist-art playlist-art-${index + 1}`}><i /><i /><i /></span>
@@ -456,14 +505,14 @@ function App() {
                   <Icon name={safeProfileUrl(playlist.url) ? "arrow" : "music"} size={15} />
                 </a>
               ))}
-            </div>
-            <div className="album-strip">
+            </div>}
+            {profile.music.albums.length > 0 && <div className="album-strip">
               <span className="mini-label">ALBUMS I KEEP AROUND</span>
               <div>{profile.music.albums.map((album, index) => <span key={`${album}-${index}`}><i>0{index + 1}</i>{album}</span>)}</div>
-            </div>
-          </section>
+            </div>}
+          </section>}
 
-          <section className="section setup-section" id="setup" data-section>
+          {hasSetup && <section className="section setup-section" id="setup" data-section>
             <SectionHeading eyebrow="The tools on my desk" title="A little about the setup" note="A work in progress, just like me. Parts and peripherals live in one place." id="setup-title" />
             <div className="setup-shell reveal">
               <div className="setup-topbar">
@@ -483,9 +532,9 @@ function App() {
               </div>
               <div className="setup-bottom"><span>Built for a little of everything.</span><span>FULL SPECS ARE ALWAYS A WORK IN PROGRESS <i>↗</i></span></div>
             </div>
-          </section>
+          </section>}
 
-          <section className="section projects-section" id="projects" data-section>
+          {hasProjects && <section className="section projects-section" id="projects" data-section>
             <SectionHeading eyebrow="Making things, learning things" title="A few things I’m making" note="A small shelf for the experiments, side quests, and finished bits." id="projects-title" />
             <div className="project-grid">
               {profile.projects.map((project, index) => (
@@ -515,9 +564,9 @@ function App() {
                 <span className="add-arrow"><Icon name="arrow" size={15} /></span>
               </a>
             </div>
-          </section>
+          </section>}
 
-          <section className="section currently-section" id="currently" data-section>
+          {hasCurrent && <section className="section currently-section" id="currently" data-section>
             <div className="currently-panel reveal">
               <div className="currently-heading">
                 <p className="eyebrow"><span className="eyebrow-dot" /> RIGHT NOW, MORE OR LESS</p>
@@ -525,7 +574,7 @@ function App() {
                 <p>A little snapshot. Nothing live, just whatever feels true today.</p>
               </div>
               <div className="currently-list">
-                {profile.currently.map((item, index) => (
+                {currentItems.map((item, index) => (
                   <div className="currently-row" key={`${item.label}-${index}`}>
                     <span className="currently-icon"><Icon name={item.icon} size={17} /></span>
                     <span className="currently-label">{item.label}</span>
@@ -536,9 +585,9 @@ function App() {
               </div>
               <span className="currently-orbit" aria-hidden="true">✳</span>
             </div>
-          </section>
+          </section>}
 
-          <section className="section socials-section" id="socials" data-section>
+          {hasSocials && <section className="section socials-section" id="socials" data-section>
             <SectionHeading eyebrow="Elsewhere on the internet" title="Say hi, if you like" note="The best conversations start with a small hello." id="socials-title" />
             <div className="social-grid">
               {profile.socialLinks.map((social, index) => (
@@ -551,7 +600,7 @@ function App() {
                 ? "These are the places you can find me."
                 : "Links are yours to add — nothing here points to a pretend profile."}
             </div>
-          </section>
+          </section>}
 
           <section className="closing-note reveal">
             <span className="closing-spark">✳</span>
