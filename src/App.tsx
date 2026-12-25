@@ -162,7 +162,7 @@ function App() {
       sectionObserver.disconnect();
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [isHomePath]);
+  }, [isHomePath, profile]);
 
   useEffect(() => {
     if (!isHomePath) return;
@@ -545,7 +545,12 @@ function App() {
                 <SocialCard key={`${social.platform}-${index}`} social={social} />
               ))}
             </div>
-            <div className="social-footnote"><span className="footnote-spark">✳</span> Links are yours to add — nothing here points to a pretend profile.</div>
+            <div className="social-footnote">
+              <span className="footnote-spark">✳</span>
+              {profile.socialLinks.some((social) => safeProfileUrl(social.url, true))
+                ? "These are the places you can find me."
+                : "Links are yours to add — nothing here points to a pretend profile."}
+            </div>
           </section>
 
           <section className="closing-note reveal">

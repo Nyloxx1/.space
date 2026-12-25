@@ -1,48 +1,42 @@
 {
-  "username": "alex",
+  "username": "Alex",
   "displayName": "Alex",
   "profileImage": "/images/alex-profile.jpg",
-  "biography": "Just someone interested in technology, gaming and creating things.",
-  "location": "",
+  "biography": "just another person on the internet.",
+  "location": "Perth",
   "availability": "Around",
-  "statusMessage": "probably tinkering with something",
+  "statusMessage": "unemployed",
   "accentColor": "#a99af7",
   "socialLinks": [
     {
       "label": "Discord",
       "platform": "discord",
-      "url": "",
-      "handle": "Add your profile"
+      "url": "https://discord.com/users/1231137999623028756",
+      "handle": ". 𝕬𝖑𝖊𝖝 ._."
     },
     {
       "label": "Steam",
       "platform": "steam",
-      "url": "",
-      "handle": "Add your profile"
+      "url": "https://steamcommunity.com/profiles/76561199845213522/",
+      "handle": ". 𝖛𝖆𝖓𝖙𝖆 ._."
     },
     {
       "label": "GitHub",
       "platform": "github",
-      "url": "",
-      "handle": "Add your profile"
+      "url": "https://github.com/Nyloxx1",
+      "handle": "Nyloxx1"
     },
     {
       "label": "Spotify",
       "platform": "spotify",
-      "url": "",
-      "handle": "Add your profile"
-    },
-    {
-      "label": "YouTube",
-      "platform": "youtube",
-      "url": "",
-      "handle": "Add your profile"
+      "url": "https://open.spotify.com/user/31s3kjl46n2ad4t3hfhzlt4pt6fu?si=bf8d310fc3d647c7",
+      "handle": "Alex"
     },
     {
       "label": "Twitch",
       "platform": "twitch",
-      "url": "",
-      "handle": "Add your profile"
+      "url": "https://www.twitch.tv/vanta_1234",
+      "handle": "Vanta_1234"
     }
   ],
   "about": {
@@ -95,25 +89,10 @@
       "accent": "#d59c74"
     },
     {
-      "title": "Boxel 3D",
-      "mark": "B3D",
-      "accent": "#e68ba8"
-    },
-    {
-      "title": "Brawlhalla",
-      "mark": "BR",
-      "accent": "#dbc16d"
-    },
-    {
       "title": "Counter-Strike 2",
       "mark": "CS2",
       "accent": "#df9c74",
       "icon": "/images/games/counterstrike.svg"
-    },
-    {
-      "title": "GeoGuessr",
-      "mark": "GEO",
-      "accent": "#82bca5"
     },
     {
       "title": "Once Human",
@@ -141,21 +120,6 @@
       "accent": "#c75d69"
     },
     {
-      "title": "Revolution Idle",
-      "mark": "RI",
-      "accent": "#a88dd4"
-    },
-    {
-      "title": "Sandboxels",
-      "mark": "SBX",
-      "accent": "#a5c26f"
-    },
-    {
-      "title": "Steam Engine Simulator",
-      "mark": "SES",
-      "accent": "#a9b5b8"
-    },
-    {
       "title": "Tom Clancy's Rainbow Six Siege",
       "mark": "R6",
       "accent": "#c8a05e"
@@ -166,19 +130,9 @@
       "accent": "#6ac9c4"
     },
     {
-      "title": "FPV SkyDive",
-      "mark": "FPV",
-      "accent": "#83a9e3"
-    },
-    {
       "title": "skate.",
       "mark": "sk.",
       "accent": "#d18f74"
-    },
-    {
-      "title": "Fall Guys",
-      "mark": "FG",
-      "accent": "#dc8ab4"
     },
     {
       "title": "Rocket League",
@@ -199,16 +153,10 @@
       "icon": "/images/games/valorant.svg"
     },
     {
-      "title": "Roblox Player",
+      "title": "Roblox",
       "mark": "R",
       "accent": "#bbbbc9",
       "icon": "/images/games/roblox.svg"
-    },
-    {
-      "title": "Roblox Studio",
-      "mark": "RS",
-      "accent": "#b1a3e6",
-      "icon": "/images/games/robloxstudio.svg"
     },
     {
       "title": "Minecraft",
