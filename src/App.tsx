@@ -227,7 +227,7 @@ function App() {
   const [secretClicks, setSecretClicks] = useState(0);
 
   useEffect(() => {
-    if (!isHomePath || isLocalHost) return;
+    if (!isHomePath || isLocalHost || profile.username !== "alex") return;
     let active = true;
     let timeout = 0;
 
@@ -852,6 +852,7 @@ function App() {
       <footer className="site-footer page-width">
         <a className="brand-mark footer-brand" href="#home"><span className="brand-sigil">a<span>.</span></span><span>{profile.username}<span className="brand-tld">.space</span></span></a>
         <span>Made slowly, with a little bit of ✳</span>
+        <a className="footer-owner-link" href="/account">Create your space</a>
         <a className="footer-owner-link" href="/owner">Owner portal</a>
         <span className="footer-year">© {new Date().getFullYear()} {profile.displayName}</span>
       </footer>
