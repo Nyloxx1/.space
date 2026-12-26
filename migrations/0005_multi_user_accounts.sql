@@ -1,5 +1,3 @@
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -23,8 +21,8 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
   profile_json TEXT NOT NULL,
-  is_public INTEGER NOT NULL DEFAULT 1,
-  show_visitor_counter INTEGER NOT NULL DEFAULT 1,
+  is_public INTEGER NOT NULL DEFAULT 1 CHECK (is_public IN (0, 1)),
+  show_visitor_counter INTEGER NOT NULL DEFAULT 1 CHECK (show_visitor_counter IN (0, 1)),
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_user_profiles_username ON user_profiles(username COLLATE NOCASE);
