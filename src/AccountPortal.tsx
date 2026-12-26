@@ -13,6 +13,7 @@ export default function AccountPortal() {
   const [profileText, setProfileText] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [analytics, setAnalytics] = useState<{totalVisits:number;uniqueVisitors:number} | null>(null);
 
   async function request(url: string, options?: RequestInit) {
     const response = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) } });
@@ -29,6 +30,8 @@ export default function AccountPortal() {
         setUser(account);
         const result = await request("/api/account/profile");
         setProfileText(JSON.stringify(result.profile, null, 2));
+        const stats = await request("/api/account/visitors");
+        setAnalytics({ totalVisits: Number(stats.totalVisits ?? 0), uniqueVisitors: Number(stats.uniqueVisitors ?? 0) });
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load account."); }
   }
@@ -86,6 +89,7 @@ export default function AccountPortal() {
         <p className="account-eyebrow">YOUR DASHBOARD</p>
         <h1>Hey, {user.displayName}.</h1>
         <p className="account-muted">Your public page: <a href={`/${user.username}`}>{window.location.origin}/{user.username} ↗</a></p>
+        <div className="account-stats"><span><b>{analytics?.totalVisits ?? "—"}</b><small>Profile visits</small></span><span><b>{analytics?.uniqueVisitors ?? "—"}</b><small>Unique visitors</small></span></div>
         <label className="profile-json-label">Edit your profile data
           <textarea className="profile-json" spellCheck={false} value={profileText} onChange={e => setProfileText(e.target.value)} />
         </label>
