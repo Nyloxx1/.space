@@ -1,5 +1,5 @@
 import { allowAuthAttempt, createSession, hashPassword, passwordCookie, type AccountContext, type AccountUser } from "../../lib/accounts";
-import { isSameOrigin, jsonResponse } from "../../lib/shared";
+import { constantTimeEqual, isSameOrigin, jsonResponse } from "../../lib/shared";
 
 export async function onRequestPost({ request, env }: AccountContext): Promise<Response> {
   if (!isSameOrigin(request)) return jsonResponse({ error: "Forbidden." }, 403);
@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }: AccountContext): Promise<R
     if (!user) return jsonResponse({ error: "Incorrect username or password." }, 401);
     const salt = Uint8Array.from(atob(user.password_salt), (char) => char.charCodeAt(0));
     const candidate = await hashPassword(password, salt);
-    if (candidate !== user.password_hash) return jsonResponse({ error: "Incorrect username or password." }, 401);
+    if (!constantTimeEqual(new TextEncoder().encode(candidate), new TextEncoder().encode(user.password_hash))) return jsonResponse({ error: "Incorrect username or password." }, 401);
     const token = await createSession(env.DB, user.id);
     const response = jsonResponse({ authenticated: true, user: { username: user.username, displayName: user.display_name } });
     response.headers.set("Set-Cookie", passwordCookie(token));
