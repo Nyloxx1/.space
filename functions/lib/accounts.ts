@@ -83,7 +83,7 @@ export function validateRegistration(body: unknown):
   const displayName = typeof value.displayName === "string" ? value.displayName.trim() : "";
   const password = typeof value.password === "string" ? value.password : "";
   if (!username || username.length < 3) return { valid: false, error: "Username must be 3–32 characters using letters, numbers, dots, underscores or hyphens." };
-  if (["owner", "api", "register", "login", "logout", "dashboard", "settings", "admin", "alex"].includes(username)) {
+  if (["owner", "api", "register", "login", "logout", "dashboard", "settings", "admin", "alex", "account", "profile", "assets", "images", "og-image", "favicon.svg", "robots.txt", "sitemap.xml", "404.html"].includes(username)) {
     return { valid: false, error: "That username is reserved." };
   }
   if (!displayName || displayName.length > 64) return { valid: false, error: "Display name must be 1–64 characters." };
