@@ -1,4 +1,4 @@
-import { jsonResponse, type D1Database } from "../../lib/shared";
+import { jsonResponse } from "../../lib/shared";
 import { getUserSpotifyAccessToken, type UserSpotifyEnvironment } from "../../lib/user-spotify";
 
 interface Context { request: Request; env: UserSpotifyEnvironment; }
