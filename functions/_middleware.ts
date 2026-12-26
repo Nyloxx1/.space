@@ -165,10 +165,32 @@ function injectMetaIntoHtml(html: string, metaBlock: string): string {
 
 async function handleProfileHtml(context: PagesMiddlewareContext, slug: string): Promise<Response> {
   const url = new URL(context.request.url);
-  const profile = await loadPublishedProfile(context.env.ASSETS, context.request.url, context.env.DB);
-  const settings = await getEffectiveProfileSettings(context.env.DB, profile);
+  let profile = await loadPublishedProfile(context.env.ASSETS, context.request.url, context.env.DB);
+  let settings = await getEffectiveProfileSettings(context.env.DB, profile);
 
   const isRoot = slug === "";
+  if (!isRoot && slug !== profile.username && context.env.DB) {
+    try {
+      const row = await context.env.DB.prepare(
+        "SELECT profile_json, is_public, show_visitor_counter FROM user_profiles WHERE username = ? COLLATE NOCASE",
+      ).bind(slug).first<{ profile_json: string; is_public: number; show_visitor_counter: number }>();
+      if (row?.profile_json) {
+        const candidate = JSON.parse(row.profile_json) as typeof profile;
+        profile = {
+          username: slug,
+          displayName: typeof candidate.displayName === "string" ? candidate.displayName : slug,
+          biography: typeof candidate.biography === "string" ? candidate.biography : "",
+          profileImage: typeof candidate.profileImage === "string" ? candidate.profileImage : "/images/avatar.svg",
+          accentColor: typeof candidate.accentColor === "string" ? candidate.accentColor : "#a99af7",
+          isPublic: row.is_public === 1,
+          showVisitorCounter: row.show_visitor_counter === 1,
+        };
+        settings = { isPublic: row.is_public === 1, showVisitorCounter: row.show_visitor_counter === 1 };
+      }
+    } catch {
+      // Unknown or not-yet-migrated username remains a not-found profile route.
+    }
+  }
   const isOwnerMatch = isRoot || slug === profile.username;
   const isPrivate = !settings.isPublic;
 

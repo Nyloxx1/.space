@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { profile as defaultProfile, type ProfileData } from "./config";
 
 const storageKey = "alex-profile-data";
+const requestedUsername = typeof window !== "undefined" ? window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase() : "";
 const subscribers = new Set<() => void>();
 
 export interface ProfileSnapshot {
@@ -20,6 +21,26 @@ let snapshot: ProfileSnapshot = {
   source: "loading",
 };
 let loadStarted = false;
+
+function blankUnavailableProfile(username: string): ProfileData {
+  const blank = structuredClone(defaultProfile);
+  blank.username = username;
+  blank.displayName = "Profile unavailable";
+  blank.profileImage = "/images/avatar.svg";
+  blank.biography = "";
+  blank.location = "";
+  blank.statusMessage = "";
+  blank.socialLinks = blank.socialLinks.map((item) => ({ ...item, url: "", handle: "" }));
+  blank.about = { introduction: "", interests: [], favourites: [], facts: [], goals: [], personality: [] };
+  blank.games = [];
+  blank.connections = blank.connections.map((item) => ({ ...item, handle: "", url: "" }));
+  blank.gamingMilestones = [];
+  blank.music = { spotifyUrl: "", currentlyListening: { title: "", artist: "" }, listeningNote: "", artists: [], songs: [], albums: [], playlists: [] };
+  blank.setup = [];
+  blank.projects = [];
+  blank.currently = [];
+  return blank;
+}
 
 function isLocalHost(): boolean {
   return typeof window !== "undefined" &&
@@ -110,7 +131,15 @@ export async function loadProfileFile() {
     // so edits saved in /owner appear on every device immediately.
     if (!isLocalHost()) {
       try {
-        const apiResponse = await fetch("/api/profile", { cache: "no-store" });
+        const apiResponse = requestedUsername && requestedUsername !== "alex"
+          ? await fetch(`/api/account/public-profile?username=${encodeURIComponent(requestedUsername)}`, { cache: "no-store" })
+          : await fetch("/api/profile", { cache: "no-store" });
+        if (!apiResponse.ok && requestedUsername && requestedUsername !== "alex") {
+          const unavailable = blankUnavailableProfile(requestedUsername);
+          snapshot = { profile: unavailable, publishedProfile: unavailable, loading: false, error: apiResponse.status === 404 ? "This profile is private or does not exist." : "This profile could not be loaded.", source: "fallback" };
+          notify();
+          return;
+        }
         if (apiResponse.ok) {
           const payload: unknown = await apiResponse.json();
           if (isRecord(payload) && "profile" in payload && isProfileData(payload.profile)) {

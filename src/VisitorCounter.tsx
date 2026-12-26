@@ -37,7 +37,7 @@ export default function VisitorCounter({
 
     const recordVisit = async () => {
       try {
-        const response = await fetch("/api/visitors", {
+        const response = await fetch(normalized === "alex" ? "/api/visitors" : "/api/account/visitors", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username: normalized }),
