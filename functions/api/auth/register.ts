@@ -62,10 +62,12 @@ export async function onRequestPost({ request, env }: AccountContext): Promise<R
     response.headers.set("Set-Cookie", passwordCookie(token));
     return response;
   } catch (error) {
-    console.error(`[auth/register] Stage failed: ${stage}`, error);
+    const errorType = error instanceof Error ? error.name : typeof error;
+    console.error(`[auth/register] Stage failed: ${stage}; type: ${errorType}`, error);
     return jsonResponse({
       error: "Something went wrong while creating your account. Please try again.",
       debugStage: stage,
+      debugErrorType: errorType,
     }, 500);
   }
 }
