@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { profile as defaultProfile, type ProfileData } from "./config";
 
 const storageKey = "alex-profile-data";
+const requestedUsername = typeof window !== "undefined" ? window.location.pathname.replace(/^\\/+|\\/+$/g, "").toLowerCase() : "";
 const subscribers = new Set<() => void>();
 
 export interface ProfileSnapshot {
@@ -110,7 +111,9 @@ export async function loadProfileFile() {
     // so edits saved in /owner appear on every device immediately.
     if (!isLocalHost()) {
       try {
-        const apiResponse = await fetch("/api/profile", { cache: "no-store" });
+        const apiResponse = requestedUsername && requestedUsername !== "alex"
+          ? await fetch(`/api/account/public-profile?username=${encodeURIComponent(requestedUsername)}`, { cache: "no-store" })
+          : await fetch("/api/profile", { cache: "no-store" });
         if (apiResponse.ok) {
           const payload: unknown = await apiResponse.json();
           if (isRecord(payload) && "profile" in payload && isProfileData(payload.profile)) {
