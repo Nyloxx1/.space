@@ -16,6 +16,7 @@ export default function AccountPortal() {
   const [analytics, setAnalytics] = useState<{totalVisits:number;uniqueVisitors:number} | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const [showVisitorCounter, setShowVisitorCounter] = useState(true);
+  const [spotify, setSpotify] = useState<{configured:boolean;connected:boolean}>({configured:false,connected:false});
 
   async function request(url: string, options?: RequestInit) {
     const response = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) } });
@@ -36,6 +37,8 @@ export default function AccountPortal() {
         setShowVisitorCounter(result.showVisitorCounter !== false);
         const stats = await request("/api/account/visitors");
         setAnalytics({ totalVisits: Number(stats.totalVisits ?? 0), uniqueVisitors: Number(stats.uniqueVisitors ?? 0) });
+        const spotifyStatus = await request("/api/account/spotify/status");
+        setSpotify({ configured: Boolean(spotifyStatus.configured), connected: Boolean(spotifyStatus.connected) });
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load account."); }
   }
@@ -74,6 +77,12 @@ export default function AccountPortal() {
     finally { setBusy(false); }
   }
 
+  async function disconnectSpotify() {
+    await request("/api/account/spotify/disconnect", { method: "POST", body: "{}" });
+    setSpotify(current => ({ ...current, connected: false }));
+    setMessage("Spotify disconnected from this account.");
+  }
+
   async function logout() {
     await request("/api/auth/logout", { method: "POST", body: "{}" });
     setUser(null); setProfileText(""); setMessage("Signed out.");
@@ -98,6 +107,7 @@ export default function AccountPortal() {
         <h1>Hey, {user.displayName}.</h1>
         <p className="account-muted">Your public page: <a href={`/${user.username}`}>{window.location.origin}/{user.username} ↗</a></p>
         <div className="account-stats"><span><b>{analytics?.totalVisits ?? "—"}</b><small>Profile visits</small></span><span><b>{analytics?.uniqueVisitors ?? "—"}</b><small>Unique visitors</small></span></div>
+        <section className="account-spotify"><div><b>Spotify</b><small>{spotify.connected ? "Connected to this account" : spotify.configured ? "Not connected" : "Spotify integration needs configuration"}</small></div>{spotify.configured && (spotify.connected ? <button className="account-secondary" onClick={() => void disconnectSpotify()}>Disconnect</button> : <a className="account-spotify-link" href="/api/account/spotify/connect">Connect Spotify</a>)}</section>
         <div className="account-preferences">
           <label className="account-toggle"><input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} /> Public profile</label>
           <label className="account-toggle"><input type="checkbox" checked={showVisitorCounter} onChange={e => setShowVisitorCounter(e.target.checked)} /> Show visitor counter</label>
