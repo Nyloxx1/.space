@@ -153,13 +153,14 @@ function App() {
     window.location.pathname === "/owner.html";
   const profile = useProfileStore().profile;
   const normalizedPathname = window.location.pathname.replace(/\/+$/, "").toLowerCase();
-  const isHomePath =
+  const isWelcomePath =
     normalizedPathname === "" ||
     normalizedPathname === "/" ||
-    normalizedPathname === "/index.html" ||
+    normalizedPathname === "/index.html";
+  const isHomePath =
     normalizedPathname === "/404.html" ||
     normalizedPathname === `/${profile.username.trim().toLowerCase()}`;
-  const isKnownPath = isHomePath || isOwnerPath;
+  const isKnownPath = isWelcomePath || isHomePath || isOwnerPath;
   const isLocalHost = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
   const [spotifyData, setSpotifyData] = useState<SpotifyData | null>(null);
   const [spotifyRange, setSpotifyRange] = useState<SpotifyTimeRange>("medium_term");
@@ -402,6 +403,55 @@ function App() {
         theme={theme}
         onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
       />
+    );
+  }
+
+  if (isWelcomePath) {
+    return (
+      <main className="welcome-page">
+        <header className="welcome-nav">
+          <a className="welcome-brand" href="/" aria-label="YourSpace home">
+            <span className="welcome-brand-mark">y<span>.</span></span><span>YourSpace</span>
+          </a>
+          <nav aria-label="Main navigation">
+            <a href="#welcome-features">Discover</a>
+            <a href="/alex">Explore Alex's space</a>
+            <a className="welcome-nav-cta" href="/account">Get started <Icon name="arrow" size={14} /></a>
+          </nav>
+        </header>
+        <section className="welcome-hero">
+          <div className="welcome-glow welcome-glow-one" /><div className="welcome-glow welcome-glow-two" />
+          <div className="welcome-hero-copy">
+            <p className="welcome-eyebrow"><span /> A LITTLE CORNER OF THE INTERNET</p>
+            <h1>Your space.<br /><span>Your little world.</span></h1>
+            <p className="welcome-description">A place to bring your online world together. Share the things you love, show off what you're playing, and make a corner of the internet that feels like you.</p>
+            <div className="welcome-actions">
+              <a className="welcome-button welcome-button-primary" href="/account">Create your space <Icon name="arrow" size={16} /></a>
+              <a className="welcome-button welcome-button-quiet" href="/alex">Explore a profile <Icon name="chevron" size={16} /></a>
+            </div>
+            <div className="welcome-note"><span className="welcome-note-dot" /> Made for the things that make you, you.</div>
+          </div>
+          <div className="welcome-preview" aria-label="Preview of a personal YourSpace profile">
+            <div className="welcome-preview-top"><span><i /><i /><i /></span><small>YOURSPACE / PROFILE PREVIEW</small><span className="welcome-preview-menu">···</span></div>
+            <div className="welcome-preview-cover"><span className="welcome-orbit welcome-orbit-a" /><span className="welcome-orbit welcome-orbit-b" /><span className="welcome-preview-star">✳</span></div>
+            <div className="welcome-preview-person"><div className="welcome-avatar">y<span>.</span></div><div><b>Your name here</b><small>@yourusername</small></div><span className="welcome-online"><i /> YOUR SPACE</span></div>
+            <p className="welcome-preview-bio">A small introduction. A few favourite things. Everything that makes this corner yours.</p>
+            <div className="welcome-preview-tags"><span>GAMES</span><span>MUSIC</span><span>PROJECTS</span></div>
+            <div className="welcome-preview-bottom"><span>YOUR CORNER OF THE INTERNET</span><span>✳</span></div>
+          </div>
+          <div className="welcome-scroll-cue"><span /> SCROLL TO EXPLORE</div>
+        </section>
+        <section className="welcome-features" id="welcome-features">
+          <div className="welcome-section-heading"><p className="welcome-eyebrow"><span /> A SPACE THAT FEELS LIKE YOURS</p><h2>More than a profile.</h2><p>All the little pieces of your online life, in one place.</p></div>
+          <div className="welcome-feature-grid">
+            <article className="welcome-feature-card"><span className="welcome-feature-icon"><Icon name="sparkle" size={20} /></span><span className="welcome-feature-number">01 / PERSONAL</span><h3>Make it yours</h3><p>Choose your details, add your socials, and give your page its own personality.</p></article>
+            <article className="welcome-feature-card"><span className="welcome-feature-icon"><Icon name="gamepad" size={20} /></span><span className="welcome-feature-number">02 / INTERESTS</span><h3>Show what you love</h3><p>Share your games, setup, projects, music, and the things you're into lately.</p></article>
+            <article className="welcome-feature-card"><span className="welcome-feature-icon"><Icon name="link" size={20} /></span><span className="welcome-feature-number">03 / CONNECT</span><h3>Bring it together</h3><p>Keep your favourite places and online connections easy to find.</p></article>
+          </div>
+        </section>
+        <section className="welcome-bottom-cta"><span className="welcome-cta-spark">✳</span><p className="welcome-eyebrow"><span /> YOUR CORNER IS WAITING</p><h2>Make a little room<br />for <em>you.</em></h2><a className="welcome-button welcome-button-primary" href="/account">Get started <Icon name="arrow" size={16} /></a></section>
+        <footer className="welcome-footer"><a className="welcome-brand" href="/"><span className="welcome-brand-mark">y<span>.</span></span><span>YourSpace</span></a><span>A little corner of the internet.</span><a href="/alex">Explore Alex's profile</a><span>© {new Date().getFullYear()} YourSpace</span></footer>
+      </main>
     );
   }
 
