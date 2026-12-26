@@ -4,6 +4,104 @@ import OwnerPortal from "./OwnerPortal";
 import VisitorCounter from "./VisitorCounter";
 import { useProfileStore } from "./profile-store";
 
+interface DirectoryProfile {
+  username: string;
+  displayName: string;
+  biography: string;
+  profileImage: string;
+  accentColor: string;
+}
+
+function ProfileDirectory() {
+  const [query, setQuery] = useState("");
+  const [profiles, setProfiles] = useState<DirectoryProfile[]>([]);
+  const [loadingDirectory, setLoadingDirectory] = useState(true);
+  const [directoryError, setDirectoryError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoadingDirectory(true);
+      setDirectoryError("");
+      try {
+        const response = await fetch(`/api/account/directory?q=${encodeURIComponent(query.trim())}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const payload: unknown = await response.json();
+        if (!response.ok || typeof payload !== "object" || payload === null || !("profiles" in payload) || !Array.isArray(payload.profiles)) {
+          throw new Error("The profile directory couldn't be loaded.");
+        }
+        if (active) setProfiles(payload.profiles as DirectoryProfile[]);
+      } catch (error) {
+        if (active && !(error instanceof DOMException && error.name === "AbortError")) {
+          setDirectoryError(error instanceof Error ? error.message : "The profile directory couldn't be loaded.");
+        }
+      } finally {
+        if (active) setLoadingDirectory(false);
+      }
+    }, 180);
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [query]);
+
+  return (
+    <section className="welcome-directory" id="welcome-people">
+      <div className="welcome-section-heading">
+        <p className="welcome-eyebrow"><span /> FIND YOUR PEOPLE</p>
+        <h2>Little worlds, all together.</h2>
+        <p>Search public YourSpace profiles and discover what everyone is into.</p>
+      </div>
+      <label className="directory-search">
+        <Icon name="search" size={19} />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search by name or username..."
+          aria-label="Search public profiles"
+          maxLength={48}
+        />
+        {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search">×</button>}
+      </label>
+      {directoryError ? (
+        <p className="directory-message directory-error">{directoryError}</p>
+      ) : loadingDirectory ? (
+        <p className="directory-message">Finding spaces…</p>
+      ) : profiles.length === 0 ? (
+        <p className="directory-message">No public profiles found. Try another name or username.</p>
+      ) : (
+        <>
+          <div className="directory-results-label">{profiles.length === 50 ? "SHOWING THE LATEST 50 MATCHES" : `${profiles.length} PUBLIC ${profiles.length === 1 ? "SPACE" : "SPACES"} FOUND`}</div>
+          <div className="directory-grid">
+            {profiles.map((person) => (
+              <a className="directory-card" href={`/${encodeURIComponent(person.username)}`} key={person.username}>
+                {person.profileImage ? (
+                  <img src={person.profileImage} alt="" className="directory-avatar" loading="lazy" />
+                ) : (
+                  <span className="directory-avatar directory-avatar-fallback" style={{ background: person.accentColor }}>{person.displayName.slice(0, 1).toUpperCase()}</span>
+                )}
+                <span className="directory-card-copy">
+                  <strong>{person.displayName}</strong>
+                  <small>@{person.username}</small>
+                  {person.biography && <span>{person.biography}</span>}
+                </span>
+                <Icon name="chevron" size={17} />
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="directory-privacy-note">Only profiles set to public appear here.</p>
+    </section>
+  );
+}
+
 const navigation = [
   { label: "About", href: "#about" },
   { label: "Games", href: "#gaming" },
@@ -85,6 +183,7 @@ const icons: Record<string, ReactNode> = {
   headphones: <><path d="M3 14v-3a9 9 0 0 1 18 0v3" /><path d="M5 14h2v6H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Zm12 0h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2z" /></>,
   keyboard: <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 15h8" /></>,
   link: <><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
   memory: <><rect x="3" y="7" width="18" height="10" rx="2" /><path d="M7 7v4h4V7m4 0v4h4V7M7 17v3m5-3v3m5-3v3M1 10v4m22-4v4" /></>,
   moon: <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />,
@@ -441,6 +540,7 @@ function App() {
           </div>
           <div className="welcome-scroll-cue"><span /> SCROLL TO EXPLORE</div>
         </section>
+        <ProfileDirectory />
         <section className="welcome-features" id="welcome-features">
           <div className="welcome-section-heading"><p className="welcome-eyebrow"><span /> A SPACE THAT FEELS LIKE YOURS</p><h2>More than a profile.</h2><p>All the little pieces of your online life, in one place.</p></div>
           <div className="welcome-feature-grid">
