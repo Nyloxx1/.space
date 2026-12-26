@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { profile as defaultProfile, type ProfileData } from "./config";
 
 const storageKey = "alex-profile-data";
-const requestedUsername = typeof window !== "undefined" ? window.location.pathname.replace(/^\\/+|\\/+$/g, "").toLowerCase() : "";
+const requestedUsername = typeof window !== "undefined" ? window.location.pathname.replace(/^\/+|\/+$/g, "").toLowerCase() : "";
 const subscribers = new Set<() => void>();
 
 export interface ProfileSnapshot {
