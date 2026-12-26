@@ -1,6 +1,4 @@
 <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-  <title>Skull and Bones crossed bones</title>
-  <path d="m4 4 16 16M20 4 4 20" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1.7"/>
-  <path d="M12 3.2c-3.2 0-5.5 2.5-5.5 5.6 0 2 1 3.6 2.5 4.5v3.4h6v-3.4c1.5-.9 2.5-2.5 2.5-4.5 0-3.1-2.3-5.6-5.5-5.6Z" fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="1.4"/>
-  <path d="M10 8.3h.1m3.8 0h.1M10.2 13.4h3.6m-3 3.3v2m2.4-2v2" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1.4"/>
+  <title>Skull and Bones</title>
+  <path fill="#000" fill-rule="evenodd" clip-rule="evenodd" d="M4.2 3.1 2.8 4.5l4.4 4.4C6.4 9.7 6 10.9 6 12.2c0 2.1 1.1 3.9 2.8 4.9v2.4h6.4v-2.4c1.7-1 2.8-2.8 2.8-4.9 0-1.3-.4-2.5-1.2-3.3l4.4-4.4-1.4-1.4-4.5 4.5C14.3 7.2 13.2 7 12 7s-2.3.2-3.3.6L4.2 3.1Zm1.3 17.8 2.9-2.9-1.4-1.4-2.9 2.9 1.4 1.4Zm13 0 1.4-1.4-2.9-2.9-1.4 1.4 2.9 2.9ZM9.5 11.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Zm5 0a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z"/>
 </svg>

@@ -304,7 +304,7 @@ img { display: block; max-width: 100%; }
 .game-tile-mark { display: grid; width: 35px; height: 35px; flex: 0 0 35px; place-items: center; border: 1px solid color-mix(in srgb,var(--game-accent) 30%,transparent); border-radius: 9px; background: color-mix(in srgb,var(--game-accent) 12%,#19191e); color: var(--game-accent); font-family: var(--mono); font-size: 9px; font-weight: 500; letter-spacing: -.04em; }
 .game-tile-mark-image { overflow: hidden; padding: 0; }
 .game-tile-mark-image img { width: 100%; height: 100%; object-fit: cover; }
-.game-tile-mark-logo img { width: 17px; height: 17px; object-fit: contain; filter: brightness(0) invert(1); }
+.game-tile-mark-logo img { width: 19px; height: 19px; object-fit: contain; filter: brightness(0) invert(1); }
 .game-tile-title { overflow: hidden; flex: 1; color: #d3cfdb; font-size: 9px; font-weight: 500; line-height: 1.35; text-overflow: ellipsis; }
 .game-tile-index { align-self: flex-end; color: #66636f; font-family: var(--mono); font-size: 7px; }
 .gaming-footer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 20px; align-items: center; margin-top: 13px; border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; background: rgba(26,26,32,.72); }

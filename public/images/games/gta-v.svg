@@ -1,5 +1,4 @@
 <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-  <title>Grand Theft Auto V city</title>
-  <path d="M3 20V9h4v11m2 0V4h5v16m2 0V11h5v9M2 20.5h20" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
-  <path d="M10 7h1m1.5 0h1M10 10h1m1.5 0h1M10 13h1m1.5 0h1M4.5 12h1m11.5 2h1m1.5 0h.1" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1.4"/>
+  <title>Grand Theft Auto V</title>
+  <path fill="#000" d="M2.2 3h5.3l3.1 7.6H5.3L2.2 3Zm19.6 0h-5.3l-3.1 7.6h5.3L21.8 3ZM6.2 12.6h11.6L14.5 21h-5l-3.3-8.4Z"/>
 </svg>
