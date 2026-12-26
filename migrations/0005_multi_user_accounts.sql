@@ -59,3 +59,11 @@ CREATE TABLE IF NOT EXISTS account_rate_limits (
   attempts INTEGER NOT NULL,
   window_started_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS user_spotify_tokens (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  refresh_token TEXT NOT NULL,
+  access_token TEXT,
+  access_token_expires_at INTEGER,
+  updated_at INTEGER NOT NULL
+);
