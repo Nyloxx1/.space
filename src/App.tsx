@@ -237,7 +237,7 @@ function App() {
         return;
       }
       try {
-        const response = await fetch(`/api/spotify?time_range=${spotifyRange}`, { cache: "no-store" });
+        const response = await fetch(profile.username === "alex" ? `/api/spotify?time_range=${spotifyRange}` : `/api/account/spotify?username=${encodeURIComponent(profile.username)}&time_range=${spotifyRange}`, { cache: "no-store" });
         const payload: unknown = await response.json();
         if (!response.ok) {
           const message = typeof payload === "object" && payload !== null &&
