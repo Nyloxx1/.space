@@ -53,3 +53,9 @@ CREATE TABLE IF NOT EXISTS user_visitor_events (
   UNIQUE(username, visitor_hash)
 );
 CREATE INDEX IF NOT EXISTS idx_user_visitor_events_day ON user_visitor_events(username, day);
+
+CREATE TABLE IF NOT EXISTS account_rate_limits (
+  bucket TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL,
+  window_started_at INTEGER NOT NULL
+);
