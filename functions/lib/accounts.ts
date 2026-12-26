@@ -133,18 +133,8 @@ export function blankProfile(template: unknown, username: string, displayName: s
   return source;
 }
 
-export async function allowAuthAttempt(db: D1Database, request: Request, action: string): Promise<boolean> {
-  const source = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const bucket = await sha256Hex(`${action}:${source}`);
-  const now = Date.now();
-  const row = await db.prepare("SELECT attempts, window_started_at FROM account_rate_limits WHERE bucket = ?")
-    .bind(bucket).first<{attempts:number;window_started_at:number}>();
-  if (row && now - row.window_started_at < 15 * 60 * 1000 && row.attempts >= 10) return false;
-  if (!row || now - row.window_started_at >= 15 * 60 * 1000) {
-    await db.prepare("INSERT INTO account_rate_limits (bucket, attempts, window_started_at) VALUES (?, 1, ?) ON CONFLICT(bucket) DO UPDATE SET attempts = 1, window_started_at = excluded.window_started_at")
-      .bind(bucket, now).run();
-  } else {
-    await db.prepare("UPDATE account_rate_limits SET attempts = attempts + 1 WHERE bucket = ?").bind(bucket).run();
-  }
+// TEMPORARY: authentication rate limiting is disabled at the user's request.
+// Re-enable the 15-minute attempt limit after troubleshooting is complete.
+export async function allowAuthAttempt(_db: D1Database, _request: Request, _action: string): Promise<boolean> {
   return true;
 }
