@@ -26,8 +26,10 @@ function responseHeaders(contentType = "text/html; charset=utf-8") {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     "Content-Type": contentType,
     "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
+    "X-Robots-Tag": "noindex, nofollow",
   });
 }
 
@@ -163,7 +165,7 @@ function injectMetaIntoHtml(html: string, metaBlock: string): string {
 
 async function handleProfileHtml(context: PagesMiddlewareContext, slug: string): Promise<Response> {
   const url = new URL(context.request.url);
-  const profile = await loadPublishedProfile(context.env.ASSETS, context.request.url);
+  const profile = await loadPublishedProfile(context.env.ASSETS, context.request.url, context.env.DB);
   const settings = await getEffectiveProfileSettings(context.env.DB, profile);
 
   const isRoot = slug === "";
@@ -226,6 +228,9 @@ async function handleProfileHtml(context: PagesMiddlewareContext, slug: string):
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", isPrivate ? "private, no-store" : "public, max-age=60, s-maxage=300");
   headers.set("X-Content-Type-Options", "nosniff");
+  if (isPrivate || !isOwnerMatch) {
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   headers.delete("Content-Length");
 
   return new Response(injected, {
@@ -268,7 +273,13 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     return handleLogin(context.request, context.env);
   }
 
-  if (pathname.startsWith("/owner/spotify/") || pathname === "/owner/analytics" || pathname.startsWith("/owner/analytics/")) {
+  if (
+    pathname.startsWith("/owner/spotify/") ||
+    pathname === "/owner/analytics" ||
+    pathname.startsWith("/owner/analytics/") ||
+    pathname === "/owner/profile" ||
+    pathname.startsWith("/owner/profile/")
+  ) {
     if (context.request.method !== "GET" && context.request.method !== "POST") {
       return new Response("Method not allowed", {
         status: 405,
@@ -281,7 +292,7 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     if (await hasValidOwnerSession(context.request, sessionSecret)) {
       return context.next();
     }
-    return pathname.startsWith("/owner/analytics")
+    return (pathname.startsWith("/owner/analytics") || pathname.startsWith("/owner/profile"))
       ? new Response(JSON.stringify({ error: "Owner authentication required." }), {
           status: 401,
           headers: responseHeaders("application/json; charset=utf-8"),

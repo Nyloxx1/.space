@@ -7,10 +7,32 @@ import {
   parseProfileData,
   resetProfileToPublished,
   saveProfile,
+  saveProfileRemote,
   useProfileStore,
 } from "./profile-store";
 
 type PathPart = string | number;
+type OwnerTab = "overview" | "identity" | "about" | "gaming" | "music" | "projects";
+
+const OWNER_TABS: { id: OwnerTab; label: string; description: string }[] = [
+  { id: "overview", label: "Overview", description: "Analytics, privacy, Discord preview & Spotify" },
+  { id: "identity", label: "Profile", description: "Display name, handle, avatar, bio & accent" },
+  { id: "about", label: "About & Now", description: "Bio card, interests, facts & current status" },
+  { id: "gaming", label: "Gaming", description: "Game shelf, milestones & app connections" },
+  { id: "music", label: "Music & Setup", description: "Playlists, picks, PC & peripherals" },
+  { id: "projects", label: "Projects & Links", description: "Project cards & social links" },
+];
+
+const IDENTITY_KEYS = [
+  "username",
+  "displayName",
+  "profileImage",
+  "biography",
+  "location",
+  "availability",
+  "statusMessage",
+  "accentColor",
+] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -91,18 +113,36 @@ export default function OwnerPortal({
 }) {
   const store = useProfileStore();
   const isLocalHost = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  const [activeTab, setActiveTab] = useState<OwnerTab>("overview");
   const [draft, setDraft] = useState<ProfileData>(() => store.profile);
   const [dirty, setDirty] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [spotifyConfigured, setSpotifyConfigured] = useState(false);
   const [spotifyConnected, setSpotifyConnected] = useState(false);
   const [spotifyError, setSpotifyError] = useState("");
+  const [copiedLink, setCopiedLink] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+
+  const normalizedHandle = (draft.username.trim() || "alex").toLowerCase();
+  const brandLetter = (draft.displayName.trim()[0] ?? "y").toLowerCase();
+  const shareUrl = `${window.location.origin}/${normalizedHandle}`;
+  const ogPreviewSrc = `/og-image/${encodeURIComponent(normalizedHandle)}`;
 
   useEffect(() => {
     if (!dirty) setDraft(store.profile);
   }, [store.profile, dirty]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [dirty]);
 
   useEffect(() => {
     if (isLocalHost) return;
@@ -145,14 +185,30 @@ export default function OwnerPortal({
     setError("");
   }
 
-  function handleSave() {
+  async function handleSave() {
+    if (savingProfile) return;
+    setError("");
+    setMessage("");
+    if (isLocalHost) {
+      try {
+        saveProfile(draft);
+        setDirty(false);
+        setMessage("Saved in this browser (local dev). Deploy to save live across all devices.");
+      } catch (saveError) {
+        setError(saveError instanceof Error ? saveError.message : "The profile could not be saved.");
+      }
+      return;
+    }
+
+    setSavingProfile(true);
     try {
-      saveProfile(draft);
+      await saveProfileRemote(draft);
       setDirty(false);
-      setMessage("Saved in this browser. Export the JSON to publish these changes.");
-      setError("");
+      setMessage("Saved live across all devices ✓ Your bio, profile, and Discord preview are updated.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "The profile could not be saved.");
+      setError(saveError instanceof Error ? saveError.message : "The profile could not be saved live.");
+    } finally {
+      setSavingProfile(false);
     }
   }
 
@@ -165,6 +221,16 @@ export default function OwnerPortal({
       setError("");
     } catch (resetError) {
       setError(resetError instanceof Error ? resetError.message : "The browser changes could not be cleared.");
+    }
+  }
+
+  async function handleCopyShareLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setMessage(`Share link: ${shareUrl}`);
     }
   }
 
@@ -181,6 +247,7 @@ export default function OwnerPortal({
       }
       setSpotifyConnected(false);
       setSpotifyError("");
+      setMessage("Spotify disconnected.");
     } catch (disconnectError) {
       setSpotifyError(disconnectError instanceof Error ? disconnectError.message : "Spotify could not be disconnected.");
     }
@@ -194,7 +261,7 @@ export default function OwnerPortal({
       const imported = parseProfileData(await file.text());
       setDraft(imported);
       setDirty(true);
-      setMessage("Profile imported. Save it here or export it for publishing.");
+      setMessage("Profile imported. Review your changes, then save or export for publishing.");
       setError("");
     } catch (importError) {
       setError(importError instanceof Error ? importError.message : "The profile file could not be imported.");
@@ -379,16 +446,61 @@ export default function OwnerPortal({
     return null;
   }
 
+  function renderEditorTab() {
+    switch (activeTab) {
+      case "identity":
+        return (
+          <fieldset className="owner-object">
+            <legend>Profile &amp; identity</legend>
+            <div className="owner-fields">
+              {IDENTITY_KEYS.map((key) => renderField(draft[key], [key], key))}
+            </div>
+          </fieldset>
+        );
+      case "about":
+        return (
+          <>
+            {renderField(draft.about, ["about"], "About")}
+            {renderField(draft.currently, ["currently"], "Currently")}
+          </>
+        );
+      case "gaming":
+        return (
+          <>
+            {renderField(draft.games, ["games"], "Games")}
+            {renderField(draft.gamingMilestones, ["gamingMilestones"], "Gaming milestones")}
+            {renderField(draft.connections, ["connections"], "Connections")}
+          </>
+        );
+      case "music":
+        return (
+          <>
+            {renderField(draft.music, ["music"], "Music")}
+            {renderField(draft.setup, ["setup"], "Setup")}
+          </>
+        );
+      case "projects":
+        return (
+          <>
+            {renderField(draft.projects, ["projects"], "Projects")}
+            {renderField(draft.socialLinks, ["socialLinks"], "Social links")}
+          </>
+        );
+      default:
+        return null;
+    }
+  }
+
   return (
     <main className="owner-page">
       <header className="owner-header">
-        <a className="brand-mark" href="/" aria-label="Return to Alex's site">
-          <span className="brand-sigil">a<span>.</span></span>
-          <span>alex<span className="brand-tld">.space</span></span>
+        <a className="brand-mark" href="/" aria-label={`Return to ${draft.displayName}'s site`}>
+          <span className="brand-sigil">{brandLetter}<span>.</span></span>
+          <span>{normalizedHandle}<span className="brand-tld">.space</span></span>
         </a>
         <div className="owner-header-actions">
           <button type="button" className="theme-toggle" onClick={onToggleTheme}>
-            {theme === "dark" ? "Use light theme" : "Use dark theme"}
+            {theme === "dark" ? "Light theme" : "Dark theme"}
           </button>
           {!isLocalHost && (
             <form action="/owner/logout" method="post">
@@ -401,84 +513,144 @@ export default function OwnerPortal({
 
       <div className="owner-content">
         <div className="owner-intro">
-          <p className="eyebrow"><span className="eyebrow-dot" /> PRIVATE EDITOR · LOCAL BROWSER</p>
+          <p className="eyebrow"><span className="eyebrow-dot" /> YOURSPACE · OWNER DASHBOARD</p>
           <h1>Make it yours<span>.</span></h1>
-          <p>Edit all of the profile content from one place. Changes saved here only affect this browser until you export and publish the profile JSON.</p>
+          <p>Manage analytics, privacy, integrations, and every section of your profile from one place. Saving on the live site persists directly to Cloudflare D1 so edits appear on every device.</p>
         </div>
 
-        <aside className="owner-notice" role="note">
-          <b>Hosted owner access is gated by Cloudflare Pages.</b>
-          <span>Set the required Cloudflare secrets before deployment; access fails closed if they are missing. Local development is loopback-only and does not use this gate. Profile edits still save only in this browser; public changes need an exported <code>profile.json</code> and a new deployment.</span>
-        </aside>
-
-        <aside className="owner-spotify-panel" aria-label="Spotify live tracking">
-          <div className="owner-spotify-copy">
-            <b>Live Spotify tracking</b>
-            <p>Connect once to show your current track and your top tracks and artists publicly on the site. Top-listening ranges can be switched between the last 4 weeks, 6 months, and about 1 year.</p>
-            <a className="owner-spotify-external" href="https://www.statsforspotify.com/" target="_blank" rel="noreferrer">
-              Open Stats for Spotify for its full stats view ↗
-            </a>
-          </div>
-          <div className="owner-spotify-actions">
-            {isLocalHost ? (
-              <span className="owner-spotify-state">Connect from the deployed owner portal after setup.</span>
-            ) : spotifyConfigured ? (
-              <>
-                <a className="button button-primary" href="/owner/spotify/connect">
-                  {spotifyConnected ? "Reconnect Spotify" : "Connect Spotify"}
-                </a>
-                {spotifyConnected && (
-                  <button type="button" className="button button-secondary" onClick={() => void handleDisconnectSpotify()}>
-                    Disconnect
-                  </button>
-                )}
-              </>
-            ) : (
-              <span className="owner-spotify-state">Spotify API and D1 settings are not configured yet.</span>
-            )}
-            <p className={`owner-spotify-state${spotifyError ? " owner-spotify-state-error" : ""}`} role={spotifyError ? "alert" : "status"}>
-              {spotifyError || (spotifyConnected ? "Spotify is connected." : "Spotify is not connected.")}
-            </p>
-          </div>
-        </aside>
-
-        <OwnerAnalyticsPanel isLocalHost={isLocalHost} />
+        <nav className="owner-tabs" aria-label="Dashboard sections">
+          {OWNER_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`owner-tab${activeTab === tab.id ? " is-active" : ""}`}
+              aria-current={activeTab === tab.id ? "page" : undefined}
+              title={tab.description}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
 
         {store.loading && <p className="owner-feedback" role="status">Loading the published profile…</p>}
         {store.error && <p className="owner-feedback owner-feedback-error" role="alert">Published profile note: {store.error}</p>}
         {message && <p className="owner-feedback" role="status">{message}</p>}
         {error && <p className="owner-feedback owner-feedback-error" role="alert">{error}</p>}
 
-        <div className="owner-toolbar" aria-label="Profile actions">
-          <button type="button" className="button button-primary" onClick={handleSave}>Save in this browser</button>
-          <button type="button" className="button button-secondary" onClick={() => downloadProfile(draft)}>Export profile.json</button>
-          <button type="button" className="button button-secondary" onClick={() => fileInput.current?.click()}>Import profile.json</button>
-          <button type="button" className="button button-quiet" onClick={handleReset}>Reset to published profile</button>
-          <input
-            ref={fileInput}
-            className="owner-hidden-file"
-            type="file"
-            accept="application/json,.json"
-            aria-label="Choose profile JSON to import"
-            onChange={(event) => void handleImport(event)}
-          />
-        </div>
+        {activeTab === "overview" ? (
+          <div className="owner-overview-stack">
+            <OwnerAnalyticsPanel isLocalHost={isLocalHost} />
 
-        <div className="owner-status" aria-live="polite">
-          <span className={`owner-status-dot owner-status-${store.source}`} />
-          {store.source === "browser" ? "Browser draft active" : store.source === "published" ? "Using published profile" : store.source === "loading" ? "Loading" : "Using built-in defaults"}
-          {dirty && <b>· Unsaved changes</b>}
-        </div>
+            <section className="owner-preview-panel" aria-label="Discord preview card">
+              <div className="owner-preview-copy">
+                <b>Discord &amp; Open Graph preview</b>
+                <p>Share your profile link on Discord, X, or Slack to display your custom metadata card. Updates automatically from your published <code>profile.json</code>.</p>
+                <div className="owner-preview-actions">
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    onClick={() => void handleCopyShareLink()}
+                  >
+                    {copiedLink ? "Link copied ✓" : "Copy share link"}
+                  </button>
+                  {!isLocalHost && (
+                    <a className="button button-secondary" href={ogPreviewSrc} target="_blank" rel="noreferrer">
+                      Open preview image ↗
+                    </a>
+                  )}
+                </div>
+                <span className="owner-preview-url">{shareUrl}</span>
+              </div>
+              {!isLocalHost && (
+                <div className="owner-preview-frame">
+                  <img src={ogPreviewSrc} alt={`${draft.displayName}'s Discord preview card`} loading="lazy" />
+                </div>
+              )}
+            </section>
 
-        <form className="owner-form" onSubmit={(event) => { event.preventDefault(); handleSave(); }}>
-          {renderField(draft, [], "Profile")}
-          <div className="owner-form-bottom">
-            <button type="submit" className="button button-primary">Save in this browser</button>
-            <button type="button" className="button button-secondary" onClick={() => downloadProfile(draft)}>Export for publishing</button>
+            <aside className="owner-spotify-panel" aria-label="Spotify live tracking">
+              <div className="owner-spotify-copy">
+                <b>Live Spotify tracking</b>
+                <p>Connect once to show your current track and your top tracks and artists publicly on the site. Top-listening ranges can be switched between the last 4 weeks, 6 months, and about 1 year.</p>
+                <a className="owner-spotify-external" href="https://www.statsforspotify.com/" target="_blank" rel="noreferrer">
+                  Open Stats for Spotify for its full stats view ↗
+                </a>
+              </div>
+              <div className="owner-spotify-actions">
+                {isLocalHost ? (
+                  <span className="owner-spotify-state">Connect from the deployed owner portal after setup.</span>
+                ) : spotifyConfigured ? (
+                  <>
+                    <a className="button button-primary" href="/owner/spotify/connect">
+                      {spotifyConnected ? "Reconnect Spotify" : "Connect Spotify"}
+                    </a>
+                    {spotifyConnected && (
+                      <button type="button" className="button button-secondary" onClick={() => void handleDisconnectSpotify()}>
+                        Disconnect
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <span className="owner-spotify-state">Spotify API and D1 settings are not configured yet.</span>
+                )}
+                <p className={`owner-spotify-state${spotifyError ? " owner-spotify-state-error" : ""}`} role={spotifyError ? "alert" : "status"}>
+                  {spotifyError || (spotifyConnected ? "Spotify is connected." : "Spotify is not connected.")}
+                </p>
+              </div>
+            </aside>
+
+            <aside className="owner-notice" role="note">
+              <b>Hosted owner access is protected by Cloudflare Pages.</b>
+              <span>Access fails closed unless <code>OWNER_PASSWORD</code> and <code>OWNER_SESSION_SECRET</code> are configured. Local development stays loopback-only and does not use this gate.</span>
+            </aside>
           </div>
-        </form>
+        ) : (
+          <>
+            <div className="owner-toolbar" aria-label="Profile actions">
+              <button type="button" className="button button-primary" disabled={savingProfile} onClick={() => void handleSave()}>
+                {savingProfile ? "Saving…" : isLocalHost ? "Save in this browser" : "Save & publish live"}
+              </button>
+              <button type="button" className="button button-secondary" onClick={() => downloadProfile(draft)}>Export profile.json</button>
+              <button type="button" className="button button-secondary" onClick={() => fileInput.current?.click()}>Import profile.json</button>
+              <button type="button" className="button button-quiet" onClick={handleReset}>Reset to saved</button>
+              <input
+                ref={fileInput}
+                className="owner-hidden-file"
+                type="file"
+                accept="application/json,.json"
+                aria-label="Choose profile JSON to import"
+                onChange={(event) => void handleImport(event)}
+              />
+            </div>
 
-        <p className="owner-footer-note">Keep a copy of your exported JSON. Uploaded images are embedded in it, which can make the file larger.</p>
+            <div className="owner-status" aria-live="polite">
+              <span className={`owner-status-dot owner-status-${store.source}`} />
+              {store.source === "database"
+                ? "Synced live across all devices (D1)"
+                : store.source === "browser"
+                  ? "Browser draft active (local dev)"
+                  : store.source === "published"
+                    ? "Using published profile"
+                    : store.source === "loading"
+                      ? "Loading"
+                      : "Using built-in defaults"}
+              {dirty && <b>· Unsaved changes</b>}
+            </div>
+
+            <form className="owner-form" onSubmit={(event) => { event.preventDefault(); void handleSave(); }}>
+              {renderEditorTab()}
+              <div className="owner-form-bottom">
+                <button type="submit" className="button button-primary" disabled={savingProfile}>
+                  {savingProfile ? "Saving…" : isLocalHost ? "Save in this browser" : "Save & publish live"}
+                </button>
+                <button type="button" className="button button-secondary" onClick={() => downloadProfile(draft)}>Export backup JSON</button>
+              </div>
+            </form>
+
+            <p className="owner-footer-note">Keep a copy of your exported JSON. Uploaded images are embedded in it, which can make the file larger.</p>
+          </>
+        )}
       </div>
     </main>
   );

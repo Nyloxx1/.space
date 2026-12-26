@@ -232,6 +232,10 @@ function App() {
     let timeout = 0;
 
     const refreshSpotify = async () => {
+      if (document.hidden) {
+        timeout = window.setTimeout(() => void refreshSpotify(), 15_000);
+        return;
+      }
       try {
         const response = await fetch(`/api/spotify?time_range=${spotifyRange}`, { cache: "no-store" });
         const payload: unknown = await response.json();
@@ -265,13 +269,22 @@ function App() {
       }
     };
 
+    const handleVisibility = () => {
+      if (!document.hidden && active) {
+        window.clearTimeout(timeout);
+        void refreshSpotify();
+      }
+    };
+
     setSpotifyNotice("Checking Spotify connection…");
     setSpotifyError("");
     void refreshSpotify();
+    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       active = false;
       window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [isHomePath, isLocalHost, spotifyRange]);
 
@@ -344,11 +357,13 @@ function App() {
 
   useEffect(() => {
     if (!isHomePath) return;
+    const targetUsername = profile.username.trim().toLowerCase();
+    if (!targetUsername) return;
     let sequence = "";
     const handleKey = (event: KeyboardEvent) => {
       if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
-      sequence = `${sequence}${event.key.toLowerCase()}`.slice(-profile.username.length);
-      if (sequence === profile.username) {
+      sequence = `${sequence}${event.key.toLowerCase()}`.slice(-targetUsername.length);
+      if (sequence === targetUsername) {
         showToast("You found the quiet corner ✳");
         sequence = "";
       }
@@ -360,6 +375,16 @@ function App() {
   function showToast(message: string) {
     setToast(message);
     window.setTimeout(() => setToast(""), 2600);
+  }
+
+  async function handleCopyProfileLink() {
+    const shareUrl = `${window.location.origin}/${profile.username.trim().toLowerCase()}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Profile link copied — ready to share on Discord");
+    } catch {
+      showToast(shareUrl);
+    }
   }
 
   function handleSigilClick() {
@@ -460,9 +485,10 @@ function App() {
 
       <main id="main-content" className={loading ? "page-content page-loading" : "page-content"}>
         <section className={`hero page-width${hasCurrent ? "" : " hero-no-current"}`} id="home">
+          <div className="hero-banner" aria-hidden="true" />
           <div className="hero-main">
             <div className="hero-avatar-wrap">
-              <img className="hero-avatar" src={profile.profileImage} alt={`${profile.displayName}'s profile photo`} />
+              <img className="hero-avatar" src={profile.profileImage} alt={`${profile.displayName}'s profile photo`} decoding="async" />
               <span className="avatar-sparkle">✳</span>
             </div>
             <div className="hero-copy">
@@ -481,7 +507,17 @@ function App() {
                 <span className="meta-divider" />
                 {hasAbout && <a className="meta-link" href="#about">A bit about me <Icon name="chevron" size={14} /></a>}
               </div>
-              <VisitorCounter username={profile.username} disabled={isLocalHost} />
+              <div className="hero-actions">
+                <VisitorCounter username={profile.username} disabled={isLocalHost} />
+                <button
+                  type="button"
+                  className="hero-share-button"
+                  onClick={() => void handleCopyProfileLink()}
+                  aria-label="Copy shareable profile link"
+                >
+                  <Icon name="link" size={13} /> Copy link
+                </button>
+              </div>
             </div>
           </div>
 
@@ -587,8 +623,8 @@ function App() {
               id="connections-title"
             />
             <div className="connections-grid">
-              {profile.connections.map((connection) => (
-                <AppConnectionCard key={`${connection.name}-${profile.connections.indexOf(connection)}`} connection={connection} />
+              {profile.connections.map((connection, index) => (
+                <AppConnectionCard key={`${connection.name}-${index}`} connection={connection} />
               ))}
             </div>
             <div className="connection-footnote">

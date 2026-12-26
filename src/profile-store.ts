@@ -9,7 +9,7 @@ export interface ProfileSnapshot {
   publishedProfile: ProfileData;
   loading: boolean;
   error: string | null;
-  source: "loading" | "published" | "browser" | "fallback";
+  source: "loading" | "database" | "published" | "browser" | "fallback";
 }
 
 let snapshot: ProfileSnapshot = {
@@ -20,6 +20,11 @@ let snapshot: ProfileSnapshot = {
   source: "loading",
 };
 let loadStarted = false;
+
+function isLocalHost(): boolean {
+  return typeof window !== "undefined" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -72,7 +77,7 @@ export function isProfileData(value: unknown): value is ProfileData {
 export function parseProfileData(text: string): ProfileData {
   const parsed: unknown = JSON.parse(text);
   if (!isProfileData(parsed)) {
-    throw new Error("This file is not a compatible Alex profile JSON.");
+    throw new Error("This file is not a compatible YourSpace profile JSON.");
   }
   return parsed;
 }
@@ -99,7 +104,37 @@ export async function loadProfileFile() {
   loadStarted = true;
   let publishedProfile = defaultProfile;
   let publishedLoaded = false;
+
   try {
+    // On deployed hosts, always load the live profile from Cloudflare D1 API first
+    // so edits saved in /owner appear on every device immediately.
+    if (!isLocalHost()) {
+      try {
+        const apiResponse = await fetch("/api/profile", { cache: "no-store" });
+        if (apiResponse.ok) {
+          const payload: unknown = await apiResponse.json();
+          if (isRecord(payload) && "profile" in payload && isProfileData(payload.profile)) {
+            publishedProfile = payload.profile;
+            publishedLoaded = true;
+            const source = payload.source === "database" ? "database" : "published";
+            // Clear any old browser-only draft so it never overrides the live D1 profile.
+            window.localStorage.removeItem(storageKey);
+            snapshot = {
+              profile: publishedProfile,
+              publishedProfile,
+              loading: false,
+              error: null,
+              source,
+            };
+            notify();
+            return;
+          }
+        }
+      } catch {
+        // Fall through to static /profile.json
+      }
+    }
+
     const response = await fetch("/profile.json", { cache: "no-store" });
     if (!response.ok) {
       throw new Error(`Could not load profile.json (${response.status}).`);
@@ -107,7 +142,7 @@ export async function loadProfileFile() {
 
     publishedProfile = parseProfileData(await response.text());
     publishedLoaded = true;
-    const savedProfile = window.localStorage.getItem(storageKey);
+    const savedProfile = isLocalHost() ? window.localStorage.getItem(storageKey) : null;
     const profile = savedProfile === null ? publishedProfile : parseProfileData(savedProfile);
     snapshot = {
       profile,
@@ -137,13 +172,42 @@ export function saveProfile(profile: ProfileData) {
   notify();
 }
 
+export async function saveProfileRemote(profile: ProfileData): Promise<void> {
+  if (!isProfileData(profile)) {
+    throw new Error("The edited profile has an invalid structure.");
+  }
+
+  const response = await fetch("/owner/profile", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ profile }),
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = isRecord(result) && typeof result.error === "string"
+      ? result.error
+      : "Could not save profile to the live site.";
+    throw new Error(message);
+  }
+
+  window.localStorage.removeItem(storageKey);
+  snapshot = {
+    ...snapshot,
+    profile,
+    publishedProfile: profile,
+    error: null,
+    source: "database",
+  };
+  notify();
+}
+
 export function resetProfileToPublished() {
   window.localStorage.removeItem(storageKey);
   snapshot = {
     ...snapshot,
     profile: snapshot.publishedProfile,
     error: null,
-    source: "published",
+    source: snapshot.source === "database" ? "database" : "published",
   };
   notify();
 }

@@ -73,7 +73,7 @@ export async function onRequestGet({ request, env }: VisitorsContext): Promise<R
   }
 
   const url = new URL(request.url);
-  const profile = await loadPublishedProfile(env.ASSETS, request.url);
+  const profile = await loadPublishedProfile(env.ASSETS, request.url, env.DB);
   const requestedUsername = normalizeUsername(url.searchParams.get("username"));
   const username = requestedUsername ?? profile.username;
 
@@ -112,7 +112,7 @@ export async function onRequestPost({ request, env }: VisitorsContext): Promise<
     return jsonResponse({ counted: false, enabled: false, configured: false });
   }
 
-  const profile = await loadPublishedProfile(env.ASSETS, request.url);
+  const profile = await loadPublishedProfile(env.ASSETS, request.url, env.DB);
   let requestedUsername: string | null = null;
   try {
     const rawText = await request.text();

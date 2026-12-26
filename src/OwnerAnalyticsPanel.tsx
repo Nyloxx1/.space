@@ -32,17 +32,19 @@ function formatShortDay(isoDay: string): string {
 }
 
 export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: boolean }) {
-  const [days, setDays] = useState<14 | 30>(30);
+  const [days, setDays] = useState<7 | 14 | 30>(30);
   const [data, setData] = useState<AnalyticsPayload | null>(null);
   const [loading, setLoading] = useState(!isLocalHost);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-  const loadAnalytics = useCallback(async (windowDays: 14 | 30) => {
+  const loadAnalytics = useCallback(async (windowDays: 7 | 14 | 30, isManualRefresh = false) => {
     if (isLocalHost) return;
-    setLoading(true);
+    if (isManualRefresh) setRefreshing(true);
+    else setLoading(true);
     setError("");
     try {
       const response = await fetch(`/owner/analytics?days=${windowDays}`, { cache: "no-store" });
@@ -62,6 +64,7 @@ export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: bool
       setError(loadError instanceof Error ? loadError.message : "Visitor analytics could not be loaded.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [isLocalHost]);
 
@@ -101,24 +104,36 @@ export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: bool
     }
   }
 
+  const insights = useMemo(() => {
+    const daily = data?.daily ?? [];
+    if (daily.length === 0) return null;
+    const periodVisits = daily.reduce((sum, d) => sum + d.visits, 0);
+    const avgPerDay = periodVisits / daily.length;
+    const peak = daily.reduce((best, item) => (item.visits > best.visits ? item : best), daily[0]);
+    return { periodVisits, avgPerDay, peak };
+  }, [data]);
+
   const chartGeometry = useMemo(() => {
     const daily = data?.daily ?? [];
     if (daily.length === 0) return null;
     const width = 760;
-    const height = 190;
-    const padX = 12;
+    const height = 200;
+    const padLeft = 36;
+    const padRight = 14;
     const padTop = 18;
-    const padBottom = 16;
-    const innerWidth = width - padX * 2;
+    const padBottom = 18;
+    const innerWidth = width - padLeft - padRight;
     const innerHeight = height - padTop - padBottom;
     const maxVisits = Math.max(4, ...daily.map((d) => Math.max(d.visits, d.uniqueVisitors)));
+    const niceMax = Math.ceil(maxVisits / 2) * 2;
+    const midValue = Math.round(niceMax / 2);
 
     const points = daily.map((item, index) => {
       const x = daily.length === 1
-        ? padX + innerWidth / 2
-        : padX + (index / (daily.length - 1)) * innerWidth;
-      const yVisits = padTop + innerHeight - (item.visits / maxVisits) * innerHeight;
-      const yUnique = padTop + innerHeight - (item.uniqueVisitors / maxVisits) * innerHeight;
+        ? padLeft + innerWidth / 2
+        : padLeft + (index / (daily.length - 1)) * innerWidth;
+      const yVisits = padTop + innerHeight - (item.visits / niceMax) * innerHeight;
+      const yUnique = padTop + innerHeight - (item.uniqueVisitors / niceMax) * innerHeight;
       return { ...item, x, yVisits, yUnique };
     });
 
@@ -128,9 +143,24 @@ export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: bool
     const uniqueLine = points
       .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.yUnique.toFixed(1)}`)
       .join(" ");
-    const areaPath = `${visitsLine} L ${points[points.length - 1].x.toFixed(1)} ${(padTop + innerHeight).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + innerHeight).toFixed(1)} Z`;
+    const baselineY = padTop + innerHeight;
+    const areaPath = `${visitsLine} L ${points[points.length - 1].x.toFixed(1)} ${baselineY.toFixed(1)} L ${points[0].x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
 
-    return { width, height, padTop, innerHeight, maxVisits, points, visitsLine, uniqueLine, areaPath };
+    return {
+      width,
+      height,
+      padLeft,
+      padRight,
+      padTop,
+      innerHeight,
+      baselineY,
+      niceMax,
+      midValue,
+      points,
+      visitsLine,
+      uniqueLine,
+      areaPath,
+    };
   }, [data]);
 
   const activePoint = hoveredIndex !== null && chartGeometry
@@ -150,20 +180,28 @@ export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: bool
           <p>Private stats for your public profile. Owner visits and obvious bots are excluded automatically.</p>
         </div>
         {!isLocalHost && (
-          <div className="owner-analytics-range" role="group" aria-label="History range">
+          <div className="owner-analytics-controls">
+            <div className="owner-analytics-range" role="group" aria-label="History range">
+              {([7, 14, 30] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={days === option ? "is-active" : ""}
+                  aria-pressed={days === option}
+                  onClick={() => setDays(option)}
+                >
+                  {option}d
+                </button>
+              ))}
+            </div>
             <button
               type="button"
-              className={days === 14 ? "is-active" : ""}
-              onClick={() => setDays(14)}
+              className="owner-refresh-btn"
+              disabled={refreshing || loading}
+              onClick={() => void loadAnalytics(days, true)}
+              aria-label="Refresh analytics"
             >
-              14 days
-            </button>
-            <button
-              type="button"
-              className={days === 30 ? "is-active" : ""}
-              onClick={() => setDays(30)}
-            >
-              30 days
+              {refreshing ? "Refreshing…" : "Refresh"}
             </button>
           </div>
         )}
@@ -230,13 +268,32 @@ export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: bool
             </article>
           </div>
 
+          {insights && (
+            <div className="owner-analytics-insights">
+              <span>Last {days} days: <strong>{formatNumber(insights.periodVisits)}</strong> visits</span>
+              <span className="insight-sep" aria-hidden="true">·</span>
+              <span>Daily avg: <strong>{insights.avgPerDay.toFixed(1)}</strong></span>
+              <span className="insight-sep" aria-hidden="true">·</span>
+              <span>
+                Peak day:{" "}
+                <strong>
+                  {insights.peak.visits > 0
+                    ? `${formatShortDay(insights.peak.day)} (${formatNumber(insights.peak.visits)})`
+                    : "No visits yet"}
+                </strong>
+              </span>
+            </div>
+          )}
+
           {chartGeometry && (
             <div className="owner-analytics-chart">
               <div className="owner-analytics-chart-meta">
                 <span>
                   {activePoint
                     ? `${formatShortDay(activePoint.day)} · ${activePoint.visits} visits · ${activePoint.uniqueVisitors} unique`
-                    : `Daily history (last ${days} days)`}
+                    : data.totalVisits === 0
+                      ? `Waiting for your first visitor — share /${data.username} to start tracking`
+                      : `Daily history (last ${days} days)`}
                 </span>
                 <span className="chart-legend">
                   <i><b className="dot-visits" />Visits</i>
@@ -252,7 +309,7 @@ export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: bool
               >
                 <defs>
                   <linearGradient id="ysVisitsFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#a99af7" stopOpacity="0.34" />
+                    <stop offset="0%" stopColor="#a99af7" stopOpacity="0.32" />
                     <stop offset="100%" stopColor="#5b7cfa" stopOpacity="0.02" />
                   </linearGradient>
                   <linearGradient id="ysVisitsStroke" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -260,12 +317,29 @@ export default function OwnerAnalyticsPanel({ isLocalHost }: { isLocalHost: bool
                     <stop offset="100%" stopColor="#6c8cff" />
                   </linearGradient>
                 </defs>
-                <line x1="12" y1={chartGeometry.padTop + chartGeometry.innerHeight} x2={chartGeometry.width - 12} y2={chartGeometry.padTop + chartGeometry.innerHeight} stroke="rgba(255,255,255,0.08)" />
+                {/* Y-axis gridlines & labels */}
+                <line x1={chartGeometry.padLeft} y1={chartGeometry.padTop} x2={chartGeometry.width - chartGeometry.padRight} y2={chartGeometry.padTop} stroke="rgba(255,255,255,0.05)" strokeDasharray="3 4" />
+                <text x={chartGeometry.padLeft - 8} y={chartGeometry.padTop + 4} textAnchor="end" fontSize="10" fill="rgba(255,255,255,0.38)">{chartGeometry.niceMax}</text>
+                <line x1={chartGeometry.padLeft} y1={chartGeometry.padTop + chartGeometry.innerHeight / 2} x2={chartGeometry.width - chartGeometry.padRight} y2={chartGeometry.padTop + chartGeometry.innerHeight / 2} stroke="rgba(255,255,255,0.05)" strokeDasharray="3 4" />
+                <text x={chartGeometry.padLeft - 8} y={chartGeometry.padTop + chartGeometry.innerHeight / 2 + 4} textAnchor="end" fontSize="10" fill="rgba(255,255,255,0.38)">{chartGeometry.midValue}</text>
+                <line x1={chartGeometry.padLeft} y1={chartGeometry.baselineY} x2={chartGeometry.width - chartGeometry.padRight} y2={chartGeometry.baselineY} stroke="rgba(255,255,255,0.09)" />
+                <text x={chartGeometry.padLeft - 8} y={chartGeometry.baselineY + 4} textAnchor="end" fontSize="10" fill="rgba(255,255,255,0.38)">0</text>
+
                 <path d={chartGeometry.areaPath} fill="url(#ysVisitsFill)" />
                 <path d={chartGeometry.visitsLine} fill="none" stroke="url(#ysVisitsStroke)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                <path d={chartGeometry.uniqueLine} fill="none" stroke="#6c8cff" strokeWidth="1.8" strokeDasharray="4 4" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" />
+                <path d={chartGeometry.uniqueLine} fill="none" stroke="#6c8cff" strokeWidth="1.75" strokeDasharray="4 4" strokeLinecap="round" strokeLinejoin="round" opacity="0.82" />
                 {chartGeometry.points.map((point, index) => (
                   <g key={point.day} onMouseEnter={() => setHoveredIndex(index)}>
+                    {hoveredIndex === index && (
+                      <line
+                        x1={point.x}
+                        y1={chartGeometry.padTop}
+                        x2={point.x}
+                        y2={chartGeometry.baselineY}
+                        stroke="rgba(169,154,247,0.35)"
+                        strokeDasharray="2 3"
+                      />
+                    )}
                     <rect
                       x={point.x - 10}
                       y={0}

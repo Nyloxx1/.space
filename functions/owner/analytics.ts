@@ -36,7 +36,7 @@ export async function onRequestGet({ request, env }: AnalyticsContext): Promise<
   const rawDays = Number(url.searchParams.get("days") ?? 30);
   const days = rawDays === 7 || rawDays === 14 || rawDays === 30 || rawDays === 90 ? rawDays : 30;
 
-  const profile = await loadPublishedProfile(env.ASSETS, request.url);
+  const profile = await loadPublishedProfile(env.ASSETS, request.url, env.DB);
   const settings = await getEffectiveProfileSettings(env.DB, profile);
   const now = Date.now();
   const { day: today, monthPrefix } = getUtcDateParts(now);
@@ -127,7 +127,7 @@ export async function onRequestPost({ request, env }: AnalyticsContext): Promise
     return jsonResponse({ error: "Invalid settings payload." }, 400);
   }
 
-  const profile = await loadPublishedProfile(env.ASSETS, request.url);
+  const profile = await loadPublishedProfile(env.ASSETS, request.url, env.DB);
   const current = await getEffectiveProfileSettings(env.DB, profile);
 
   const payload = body as { isPublic?: unknown; showVisitorCounter?: unknown };

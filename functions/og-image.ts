@@ -173,7 +173,7 @@ export async function handleOgImageRequest(context: OgContext): Promise<Response
     : context.params?.username;
   const requestedUsername = normalizeUsername(rawParam ?? url.searchParams.get("username"));
 
-  const profile = await loadPublishedProfile(context.env.ASSETS, context.request.url);
+  const profile = await loadPublishedProfile(context.env.ASSETS, context.request.url, context.env.DB);
   const settings = await getEffectiveProfileSettings(context.env.DB, profile);
 
   const isMismatch = requestedUsername !== null && requestedUsername !== profile.username;

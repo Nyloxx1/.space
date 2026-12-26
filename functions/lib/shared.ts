@@ -228,7 +228,46 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function loadPublishedProfile(
   assets: AssetsFetcher,
   requestUrl: string,
+  db?: D1Database,
 ): Promise<PublishedProfileSummary> {
+  if (db) {
+    try {
+      const row = await db.prepare(
+        "SELECT profile_json FROM profiles ORDER BY updated_at DESC LIMIT 1",
+      ).first<{ profile_json: string }>();
+      if (row?.profile_json) {
+        const raw: unknown = JSON.parse(row.profile_json);
+        if (isRecord(raw)) {
+          const username = normalizeUsername(typeof raw.username === "string" ? raw.username : "") ?? FALLBACK_PROFILE.username;
+          const displayName = typeof raw.displayName === "string" && raw.displayName.trim()
+            ? raw.displayName.trim().slice(0, 64)
+            : username;
+          const biography = typeof raw.biography === "string"
+            ? raw.biography.trim().slice(0, 220)
+            : FALLBACK_PROFILE.biography;
+          const profileImage = typeof raw.profileImage === "string" && raw.profileImage.trim()
+            ? raw.profileImage.trim()
+            : FALLBACK_PROFILE.profileImage;
+          const accentColor = safeAccentColor(typeof raw.accentColor === "string" ? raw.accentColor : undefined);
+          const isPublic = typeof raw.isPublic === "boolean" ? raw.isPublic : true;
+          const showVisitorCounter = typeof raw.showVisitorCounter === "boolean" ? raw.showVisitorCounter : true;
+
+          return {
+            username,
+            displayName,
+            biography,
+            profileImage,
+            accentColor,
+            isPublic,
+            showVisitorCounter,
+          };
+        }
+      }
+    } catch {
+      // Fall through to static profile.json if table isn't migrated yet
+    }
+  }
+
   try {
     const response = await assets.fetch(new URL("/profile.json", requestUrl));
     if (!response.ok) return FALLBACK_PROFILE;
