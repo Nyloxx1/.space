@@ -14,6 +14,8 @@ export default function AccountPortal() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [analytics, setAnalytics] = useState<{totalVisits:number;uniqueVisitors:number} | null>(null);
+  const [isPublic, setIsPublic] = useState(true);
+  const [showVisitorCounter, setShowVisitorCounter] = useState(true);
 
   async function request(url: string, options?: RequestInit) {
     const response = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) } });
@@ -30,6 +32,8 @@ export default function AccountPortal() {
         setUser(account);
         const result = await request("/api/account/profile");
         setProfileText(JSON.stringify(result.profile, null, 2));
+        setIsPublic(result.isPublic !== false);
+        setShowVisitorCounter(result.showVisitorCounter !== false);
         const stats = await request("/api/account/visitors");
         setAnalytics({ totalVisits: Number(stats.totalVisits ?? 0), uniqueVisitors: Number(stats.uniqueVisitors ?? 0) });
       }
@@ -49,6 +53,10 @@ export default function AccountPortal() {
         setUser(account);
         const profile = await request("/api/account/profile");
         setProfileText(JSON.stringify(profile.profile, null, 2));
+        setIsPublic(profile.isPublic !== false);
+        setShowVisitorCounter(profile.showVisitorCounter !== false);
+        const stats = await request("/api/account/visitors");
+        setAnalytics({ totalVisits: Number(stats.totalVisits ?? 0), uniqueVisitors: Number(stats.uniqueVisitors ?? 0) });
       }
       setPassword("");
       setMessage(mode === "register" ? "Your account is ready. Welcome to YourSpace!" : "Signed in successfully.");
@@ -60,7 +68,7 @@ export default function AccountPortal() {
     setBusy(true); setMessage("");
     try {
       const profile = JSON.parse(profileText) as Profile;
-      await request("/api/account/profile", { method: "POST", body: JSON.stringify({ profile }) });
+      await request("/api/account/profile", { method: "POST", body: JSON.stringify({ profile, isPublic, showVisitorCounter }) });
       setMessage("Profile saved. Your public page has been updated.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save profile."); }
     finally { setBusy(false); }
@@ -90,6 +98,10 @@ export default function AccountPortal() {
         <h1>Hey, {user.displayName}.</h1>
         <p className="account-muted">Your public page: <a href={`/${user.username}`}>{window.location.origin}/{user.username} ↗</a></p>
         <div className="account-stats"><span><b>{analytics?.totalVisits ?? "—"}</b><small>Profile visits</small></span><span><b>{analytics?.uniqueVisitors ?? "—"}</b><small>Unique visitors</small></span></div>
+        <div className="account-preferences">
+          <label className="account-toggle"><input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} /> Public profile</label>
+          <label className="account-toggle"><input type="checkbox" checked={showVisitorCounter} onChange={e => setShowVisitorCounter(e.target.checked)} /> Show visitor counter</label>
+        </div>
         <label className="profile-json-label">Edit your profile data
           <textarea className="profile-json" spellCheck={false} value={profileText} onChange={e => setProfileText(e.target.value)} />
         </label>
