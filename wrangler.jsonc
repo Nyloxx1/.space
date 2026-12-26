@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "yourspace",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yourspace",
+      "database_id": "502d048a-cc3a-44a0-b185-ddf2e3542a6d",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
