@@ -63,6 +63,9 @@ export async function onRequestPost({ request, env }: AccountContext): Promise<R
     return response;
   } catch (error) {
     console.error(`[auth/register] Stage failed: ${stage}`, error);
-    return jsonResponse({ error: "Something went wrong while creating your account. Please try again." }, 500);
+    return jsonResponse({
+      error: "Something went wrong while creating your account. Please try again.",
+      debugStage: stage,
+    }, 500);
   }
 }
