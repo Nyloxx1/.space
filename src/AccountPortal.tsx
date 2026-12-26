@@ -60,6 +60,8 @@ export default function AccountPortal() {
         setShowVisitorCounter(profile.showVisitorCounter !== false);
         const stats = await request("/api/account/visitors");
         setAnalytics({ totalVisits: Number(stats.totalVisits ?? 0), uniqueVisitors: Number(stats.uniqueVisitors ?? 0) });
+        const spotifyStatus = await request("/api/account/spotify/status");
+        setSpotify({ configured: Boolean(spotifyStatus.configured), connected: Boolean(spotifyStatus.connected) });
       }
       setPassword("");
       setMessage(mode === "register" ? "Your account is ready. Welcome to YourSpace!" : "Signed in successfully.");
@@ -85,7 +87,7 @@ export default function AccountPortal() {
 
   async function logout() {
     await request("/api/auth/logout", { method: "POST", body: "{}" });
-    setUser(null); setProfileText(""); setMessage("Signed out.");
+    setUser(null); setProfileText(""); setAnalytics(null); setSpotify({configured:false,connected:false}); setMessage("Signed out.");
   }
 
   return <main className="account-page">
