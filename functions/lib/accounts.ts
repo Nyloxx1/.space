@@ -9,6 +9,7 @@ import {
 
 export const ACCOUNT_COOKIE = "__Host-yourspace-session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
+const PASSWORD_HASH_ITERATIONS = 100_000;
 const encoder = new TextEncoder();
 
 export interface AccountUser {
@@ -29,7 +30,7 @@ export function passwordCookie(token: string, maxAge = SESSION_SECONDS) {
 export async function hashPassword(password: string, salt: Uint8Array) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations: PASSWORD_HASH_ITERATIONS, hash: "SHA-256" },
     key,
     256,
   );
