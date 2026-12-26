@@ -5,7 +5,7 @@ import AccountPortal from "./AccountPortal";
 import { loadProfileFile } from "./profile-store";
 import "./styles.css";
 
-const isAccountPath = window.location.pathname.replace(/\\/+$/, "") === "/account";
+const isAccountPath = window.location.pathname.replace(/\/+$/, "") === "/account";
 if (!isAccountPath) void loadProfileFile();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
