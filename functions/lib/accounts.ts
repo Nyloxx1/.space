@@ -1,6 +1,5 @@
 import {
   encodeBase64Url,
-  jsonResponse,
   normalizeUsername,
   readCookie,
   sha256Hex,
