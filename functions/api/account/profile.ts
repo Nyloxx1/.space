@@ -45,8 +45,9 @@ export async function onRequestPost({ request, env }: AccountContext): Promise<R
   if (!templateResponse.ok) return jsonResponse({ error: "Profile template is unavailable." }, 503);
   const template: unknown = await templateResponse.json();
   if (!matchesTemplate(template, profile)) return jsonResponse({ error: "Profile fields do not match the YourSpace profile format." }, 400);
+  const displayName = profile.displayName.trim().slice(0, 64);
   profile.username = user.username;
-  profile.displayName = profile.displayName.trim().slice(0, 64);
+  profile.displayName = displayName;
   const serialized = JSON.stringify(profile);
   const now = Date.now();
   try {
@@ -54,7 +55,7 @@ export async function onRequestPost({ request, env }: AccountContext): Promise<R
       "UPDATE user_profiles SET profile_json = ?, is_public = ?, show_visitor_counter = ?, updated_at = ?",
     ).bind(serialized, isPublic ? 1 : 0, showVisitorCounter ? 1 : 0, now, user.id).run();
     await env.DB.prepare("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?")
-      .bind(profile.displayName.trim().slice(0, 64), now, user.id).run();
+      .bind(displayName, now, user.id).run();
     return jsonResponse({ saved: true, updatedAt: now });
   } catch {
     return jsonResponse({ error: "Could not save your profile." }, 503);
