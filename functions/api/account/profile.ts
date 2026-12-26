@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env }: AccountContext): Promise<R
   const now = Date.now();
   try {
     await env.DB.prepare(
-      "UPDATE user_profiles SET profile_json = ?, is_public = ?, show_visitor_counter = ?, updated_at = ?",
+      "UPDATE user_profiles SET profile_json = ?, is_public = ?, show_visitor_counter = ?, updated_at = ? WHERE user_id = ?",
     ).bind(serialized, isPublic ? 1 : 0, showVisitorCounter ? 1 : 0, now, user.id).run();
     await env.DB.prepare("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?")
       .bind(displayName, now, user.id).run();
