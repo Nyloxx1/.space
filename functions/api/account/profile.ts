@@ -2,6 +2,15 @@ import { getAccountUser, type AccountContext } from "../../lib/accounts";
 import { isSameOrigin, jsonResponse } from "../../lib/shared";
 
 const MAX_BYTES = 3 * 1024 * 1024;
+function matchesTemplate(template: unknown, value: unknown): boolean {
+  if (Array.isArray(template)) return Array.isArray(value) && value.every((item) => template.length === 0 || matchesTemplate(template[0], item));
+  if (template && typeof template === "object") {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    return Object.entries(template as Record<string, unknown>).every(([key, child]) => Object.prototype.hasOwnProperty.call(value, key) && matchesTemplate(child, (value as Record<string, unknown>)[key]));
+  }
+  return template === null ? value === null : typeof value === typeof template;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -32,6 +41,12 @@ export async function onRequestPost({ request, env }: AccountContext): Promise<R
   if (typeof profile.displayName !== "string" || !profile.displayName.trim()) {
     return jsonResponse({ error: "Display name is required." }, 400);
   }
+  const templateResponse = await env.ASSETS.fetch(new URL("/profile.json", request.url));
+  if (!templateResponse.ok) return jsonResponse({ error: "Profile template is unavailable." }, 503);
+  const template: unknown = await templateResponse.json();
+  if (!matchesTemplate(template, profile)) return jsonResponse({ error: "Profile fields do not match the YourSpace profile format." }, 400);
+  profile.username = user.username;
+  profile.displayName = profile.displayName.trim().slice(0, 64);
   const serialized = JSON.stringify(profile);
   const now = Date.now();
   try {
