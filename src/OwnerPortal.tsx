@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { profile as defaultProfile, type ProfileData } from "./config";
+import OwnerAnalyticsPanel from "./OwnerAnalyticsPanel";
 import {
   getProfileSnapshot,
   isProfileData,
@@ -440,6 +441,8 @@ export default function OwnerPortal({
             </p>
           </div>
         </aside>
+
+        <OwnerAnalyticsPanel isLocalHost={isLocalHost} />
 
         {store.loading && <p className="owner-feedback" role="status">Loading the published profile…</p>}
         {store.error && <p className="owner-feedback owner-feedback-error" role="alert">Published profile note: {store.error}</p>}

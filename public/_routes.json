@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/owner", "/owner/*", "/api/spotify", "/api/spotify/*"],
-  "exclude": []
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/images/*", "/favicon.svg", "/profile.json", "/404.html"]
 }

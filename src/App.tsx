@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { type AppConnection, type SocialLink, type SocialPlatform } from "./config";
 import OwnerPortal from "./OwnerPortal";
+import VisitorCounter from "./VisitorCounter";
 import { useProfileStore } from "./profile-store";
 
 const navigation = [
@@ -150,13 +151,16 @@ function App() {
   const isOwnerPath =
     window.location.pathname === "/owner" ||
     window.location.pathname === "/owner.html";
+  const profile = useProfileStore().profile;
+  const normalizedPathname = window.location.pathname.replace(/\/+$/, "").toLowerCase();
   const isHomePath =
-    window.location.pathname === "/" ||
-    window.location.pathname === "/index.html" ||
-    window.location.pathname === "/404.html";
+    normalizedPathname === "" ||
+    normalizedPathname === "/" ||
+    normalizedPathname === "/index.html" ||
+    normalizedPathname === "/404.html" ||
+    normalizedPathname === `/${profile.username.trim().toLowerCase()}`;
   const isKnownPath = isHomePath || isOwnerPath;
   const isLocalHost = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-  const profile = useProfileStore().profile;
   const [spotifyData, setSpotifyData] = useState<SpotifyData | null>(null);
   const [spotifyRange, setSpotifyRange] = useState<SpotifyTimeRange>("medium_term");
   const [spotifyNotice, setSpotifyNotice] = useState("");
@@ -216,6 +220,7 @@ function App() {
     () => window.localStorage.getItem("portfolio-theme") === "light" ? "light" : "dark",
   );
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const [activeSection, setActiveSection] = useState("");
   const [showTop, setShowTop] = useState(false);
   const [toast, setToast] = useState("");
@@ -327,6 +332,17 @@ function App() {
   }, [isHomePath, profile, spotifyData]);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuToggleRef.current?.focus();
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [menuOpen]);
+
+  useEffect(() => {
     if (!isHomePath) return;
     let sequence = "";
     const handleKey = (event: KeyboardEvent) => {
@@ -399,15 +415,17 @@ function App() {
             <span>{profile.username}<span className="brand-tld">.space</span></span>
           </a>
           <button
+            ref={menuToggleRef}
             type="button"
             className={`menu-toggle ${menuOpen ? "menu-open" : ""}`}
             aria-label={menuOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={menuOpen}
+            aria-controls="site-navigation"
             onClick={() => setMenuOpen(!menuOpen)}
           >
             <span /><span />
           </button>
-          <nav className={`site-nav ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation">
+          <nav id="site-navigation" className={`site-nav ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation">
             {visibleNavigation.map((item) => (
               <a
                 key={item.href}
@@ -463,6 +481,7 @@ function App() {
                 <span className="meta-divider" />
                 {hasAbout && <a className="meta-link" href="#about">A bit about me <Icon name="chevron" size={14} /></a>}
               </div>
+              <VisitorCounter username={profile.username} disabled={isLocalHost} />
             </div>
           </div>
 

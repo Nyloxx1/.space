@@ -1,18 +1,22 @@
-interface OwnerAuthEnvironment {
-  OWNER_PASSWORD?: string;
-  OWNER_SESSION_SECRET?: string;
-  ASSETS: {
-    fetch(input: Request | string | URL, init?: RequestInit): Promise<Response>;
-  };
-}
+import {
+  OWNER_COOKIE_NAME,
+  constantTimeEqual,
+  escapeHtml,
+  getEffectiveProfileSettings,
+  hasValidOwnerSession,
+  isProfileSlugPath,
+  isSameOrigin,
+  loadPublishedProfile,
+  signOwnerSession,
+  type AppEnvironment,
+} from "./lib/shared";
 
 interface PagesMiddlewareContext {
   request: Request;
-  env: OwnerAuthEnvironment;
+  env: AppEnvironment;
   next: () => Promise<Response>;
 }
 
-const cookieName = "__Host-alex-owner";
 const sessionLifetimeSeconds = 8 * 60 * 60;
 const encoder = new TextEncoder();
 
@@ -34,7 +38,7 @@ function loginPage(message: string, status: number) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>Owner sign in · Alex</title>
+    <title>Owner sign in · YourSpace</title>
     <style>
       :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; background: #111114; color: #e9e7ef; }
       * { box-sizing: border-box; }
@@ -55,7 +59,7 @@ function loginPage(message: string, status: number) {
   </head>
   <body>
     <main>
-      <span class="mark">alex.space · owner</span>
+      <span class="mark">yourspace · owner</span>
       <h1>Private corner</h1>
       <p>Enter the owner password to open the profile editor.</p>
       <form method="post" action="/owner">
@@ -63,21 +67,12 @@ function loginPage(message: string, status: number) {
         <input id="password" name="password" type="password" autocomplete="current-password" minlength="16" maxlength="1024" required autofocus>
         <button type="submit">Unlock owner portal</button>
       </form>
-      <p class="error" role="alert">${message}</p>
+      <p class="error" role="alert">${escapeHtml(message)}</p>
       <a class="home" href="/">← Back to the public site</a>
     </main>
   </body>
 </html>`;
   return new Response(body, { status, headers: responseHeaders() });
-}
-
-function constantTimeEqual(left: Uint8Array, right: Uint8Array) {
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let index = 0; index < length; index++) {
-    difference |= (left[index] ?? 0) ^ (right[index] ?? 0);
-  }
-  return difference === 0;
 }
 
 async function passwordMatches(candidate: string, expected: string) {
@@ -88,56 +83,6 @@ async function passwordMatches(candidate: string, expected: string) {
   return constantTimeEqual(new Uint8Array(candidateHash), new Uint8Array(expectedHash));
 }
 
-function encodeBase64Url(bytes: Uint8Array) {
-  let binary = "";
-  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-async function signSession(expiresAt: number, secret: string) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(String(expiresAt)));
-  return encodeBase64Url(new Uint8Array(signature));
-}
-
-function readSessionCookie(request: Request) {
-  const cookieHeader = request.headers.get("Cookie");
-  const prefix = `${cookieName}=`;
-  return cookieHeader
-    ?.split(";")
-    .map((cookie) => cookie.trim())
-    .find((cookie) => cookie.startsWith(prefix))
-    ?.slice(prefix.length);
-}
-
-async function hasValidSession(request: Request, secret: string) {
-  const token = readSessionCookie(request);
-  if (!token) return false;
-  const separator = token.indexOf(".");
-  if (separator < 1) return false;
-
-  const expiresAt = Number(token.slice(0, separator));
-  const suppliedSignature = token.slice(separator + 1);
-  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return false;
-
-  const expectedSignature = await signSession(expiresAt, secret);
-  return constantTimeEqual(encoder.encode(suppliedSignature), encoder.encode(expectedSignature));
-}
-
-function isSameOrigin(request: Request) {
-  const origin = request.headers.get("Origin");
-  if (origin === null || origin === new URL(request.url).origin) return true;
-  return origin === "null" &&
-    request.headers.get("Sec-Fetch-Site") === "same-origin" &&
-    request.headers.get("Sec-Fetch-Mode") === "navigate";
-}
-
 function redirectToOwner(cookie: string) {
   const headers = responseHeaders("text/plain; charset=utf-8");
   headers.set("Location", "/owner");
@@ -145,7 +90,7 @@ function redirectToOwner(cookie: string) {
   return new Response(null, { status: 303, headers });
 }
 
-async function handleLogin(request: Request, environment: OwnerAuthEnvironment) {
+async function handleLogin(request: Request, environment: AppEnvironment) {
   if (!isSameOrigin(request)) {
     return new Response("Forbidden", { status: 403, headers: responseHeaders("text/plain; charset=utf-8") });
   }
@@ -167,13 +112,140 @@ async function handleLogin(request: Request, environment: OwnerAuthEnvironment) 
   }
 
   const expiresAt = Math.floor(Date.now() / 1000) + sessionLifetimeSeconds;
-  const signature = await signSession(expiresAt, environment.OWNER_SESSION_SECRET!);
-  const cookie = `${cookieName}=${expiresAt}.${signature}; Path=/; Max-Age=${sessionLifetimeSeconds}; HttpOnly; Secure; SameSite=Strict`;
+  const signature = await signOwnerSession(expiresAt, environment.OWNER_SESSION_SECRET!);
+  const cookie = `${OWNER_COOKIE_NAME}=${expiresAt}.${signature}; Path=/; Max-Age=${sessionLifetimeSeconds}; HttpOnly; Secure; SameSite=Strict`;
   return redirectToOwner(cookie);
+}
+
+function buildMetaTags(meta: {
+  title: string;
+  description: string;
+  url: string;
+  image: string;
+  imageAlt: string;
+  themeColor: string;
+  type: "profile" | "website";
+  username?: string;
+}): string {
+  const lines = [
+    `<title>${escapeHtml(meta.title)}</title>`,
+    `<meta name="description" content="${escapeHtml(meta.description)}" />`,
+    `<meta name="theme-color" content="${escapeHtml(meta.themeColor)}" />`,
+    `<meta property="og:site_name" content="YourSpace" />`,
+    `<meta property="og:type" content="${meta.type}" />`,
+    `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
+    `<meta property="og:url" content="${escapeHtml(meta.url)}" />`,
+    `<meta property="og:image" content="${escapeHtml(meta.image)}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:type" content="image/svg+xml" />`,
+    `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
+    `<meta name="twitter:image" content="${escapeHtml(meta.image)}" />`,
+    `<meta name="twitter:image:alt" content="${escapeHtml(meta.imageAlt)}" />`,
+  ];
+  if (meta.type === "profile" && meta.username) {
+    lines.push(`<meta property="profile:username" content="${escapeHtml(meta.username)}" />`);
+  }
+  return lines.join("\n    ");
+}
+
+function injectMetaIntoHtml(html: string, metaBlock: string): string {
+  // Remove existing title, description, theme-color, og:*, twitter:*, profile:* tags to avoid duplicates
+  const cleaned = html
+    .replace(/<title>[\s\S]*?<\/title>\s*/gi, "")
+    .replace(/<meta\s+(?:name|property)="(?:description|theme-color|og:[^"]+|twitter:[^"]+|profile:[^"]+)"[^>]*\/?>\s*/gi, "");
+  return cleaned.replace(/<\/head>/i, `    ${metaBlock}\n  </head>`);
+}
+
+async function handleProfileHtml(context: PagesMiddlewareContext, slug: string): Promise<Response> {
+  const url = new URL(context.request.url);
+  const profile = await loadPublishedProfile(context.env.ASSETS, context.request.url);
+  const settings = await getEffectiveProfileSettings(context.env.DB, profile);
+
+  const isRoot = slug === "";
+  const isOwnerMatch = isRoot || slug === profile.username;
+  const isPrivate = !settings.isPublic;
+
+  const assetResponse = await context.env.ASSETS.fetch(new URL("/", context.request.url));
+  if (!assetResponse.ok) {
+    return context.next();
+  }
+
+  const contentType = assetResponse.headers.get("Content-Type") ?? "";
+  if (!contentType.includes("text/html")) {
+    return assetResponse;
+  }
+
+  const canonicalPath = isOwnerMatch ? (isRoot ? "/" : `/${profile.username}`) : `/${slug}`;
+  const canonicalUrl = `${url.origin}${canonicalPath}`;
+
+  let metaBlock: string;
+  if (!isOwnerMatch) {
+    metaBlock = buildMetaTags({
+      title: `YourSpace — personal corner`,
+      description: `This YourSpace profile could not be found.`,
+      url: canonicalUrl,
+      image: `${url.origin}/og-image?fallback=1`,
+      imageAlt: "YourSpace preview card",
+      themeColor: "#111114",
+      type: "website",
+    });
+  } else if (isPrivate) {
+    metaBlock = buildMetaTags({
+      title: `Private profile · YourSpace`,
+      description: `This YourSpace profile is private.`,
+      url: canonicalUrl,
+      image: `${url.origin}/og-image?private=1`,
+      imageAlt: "Private profile on YourSpace",
+      themeColor: "#111114",
+      type: "website",
+    });
+  } else {
+    const title = `${profile.displayName} (@${profile.username}) · YourSpace`;
+    const description = profile.biography || `Check out ${profile.displayName}'s corner on YourSpace.`;
+    const imageUrl = `${url.origin}/og-image/${encodeURIComponent(profile.username)}`;
+    metaBlock = buildMetaTags({
+      title,
+      description,
+      url: canonicalUrl,
+      image: imageUrl,
+      imageAlt: `${profile.displayName} (@${profile.username}) on YourSpace`,
+      themeColor: profile.accentColor,
+      type: "profile",
+      username: profile.username,
+    });
+  }
+
+  const html = await assetResponse.text();
+  const injected = injectMetaIntoHtml(html, metaBlock);
+  const headers = new Headers(assetResponse.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", isPrivate ? "private, no-store" : "public, max-age=60, s-maxage=300");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.delete("Content-Length");
+
+  return new Response(injected, {
+    status: assetResponse.status,
+    headers,
+  });
 }
 
 export async function onRequest(context: PagesMiddlewareContext): Promise<Response> {
   const { pathname } = new URL(context.request.url);
+
+  // Server-side Open Graph & Twitter/X meta injection for public profile pages
+  if (context.request.method === "GET" || context.request.method === "HEAD") {
+    const slug = isProfileSlugPath(pathname);
+    if (slug !== null) {
+      return handleProfileHtml(context, slug);
+    }
+  }
+
+  // Owner route protection
   if (pathname !== "/owner" && pathname !== "/owner/" && !pathname.startsWith("/owner/")) {
     return context.next();
   }
@@ -188,7 +260,7 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     if (!isSameOrigin(context.request)) {
       return new Response("Forbidden", { status: 403, headers: responseHeaders("text/plain; charset=utf-8") });
     }
-    const cookie = `${cookieName}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
+    const cookie = `${OWNER_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
     return redirectToOwner(cookie);
   }
 
@@ -196,7 +268,7 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     return handleLogin(context.request, context.env);
   }
 
-  if (pathname.startsWith("/owner/spotify/")) {
+  if (pathname.startsWith("/owner/spotify/") || pathname === "/owner/analytics" || pathname.startsWith("/owner/analytics/")) {
     if (context.request.method !== "GET" && context.request.method !== "POST") {
       return new Response("Method not allowed", {
         status: 405,
@@ -206,10 +278,15 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     if (context.request.method === "POST" && !isSameOrigin(context.request)) {
       return new Response("Forbidden", { status: 403, headers: responseHeaders("text/plain; charset=utf-8") });
     }
-    if (await hasValidSession(context.request, sessionSecret)) {
+    if (await hasValidOwnerSession(context.request, sessionSecret)) {
       return context.next();
     }
-    return loginPage("", 401);
+    return pathname.startsWith("/owner/analytics")
+      ? new Response(JSON.stringify({ error: "Owner authentication required." }), {
+          status: 401,
+          headers: responseHeaders("application/json; charset=utf-8"),
+        })
+      : loginPage("", 401);
   }
 
   if (context.request.method !== "GET") {
@@ -219,7 +296,7 @@ export async function onRequest(context: PagesMiddlewareContext): Promise<Respon
     });
   }
 
-  if (await hasValidSession(context.request, sessionSecret)) {
+  if (await hasValidOwnerSession(context.request, sessionSecret)) {
     if (pathname !== "/owner" && pathname !== "/owner/") {
       return new Response("Not found", { status: 404, headers: responseHeaders("text/plain; charset=utf-8") });
     }
