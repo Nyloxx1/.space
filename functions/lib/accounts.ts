@@ -10,6 +10,8 @@ import {
 export const ACCOUNT_COOKIE = "__Host-yourspace-session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const PASSWORD_HASH_ITERATIONS = 100_000;
+const AUTH_WINDOW_MS = 5 * 60 * 1000;
+const AUTH_MAX_ATTEMPTS = 10;
 const encoder = new TextEncoder();
 
 export interface AccountUser {
@@ -134,8 +136,25 @@ export function blankProfile(template: unknown, username: string, displayName: s
   return source;
 }
 
-// TEMPORARY: authentication rate limiting is disabled at the user's request.
-// Re-enable the 15-minute attempt limit after troubleshooting is complete.
-export async function allowAuthAttempt(_db: D1Database, _request: Request, _action: string): Promise<boolean> {
-  return true;
+// Allow up to 10 login or registration attempts per IP in each five-minute window.
+export async function allowAuthAttempt(db: D1Database, request: Request, action: string): Promise<boolean> {
+  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const bucket = await sha256Hex(`${action}:${ip}`);
+  const now = Date.now();
+  const resetBefore = now - AUTH_WINDOW_MS;
+  const row = await db.prepare(
+    `INSERT INTO account_rate_limits (bucket, attempts, window_started_at)
+     VALUES (?, 1, ?)
+     ON CONFLICT(bucket) DO UPDATE SET
+       attempts = CASE
+         WHEN account_rate_limits.window_started_at <= ? THEN 1
+         ELSE account_rate_limits.attempts + 1
+       END,
+       window_started_at = CASE
+         WHEN account_rate_limits.window_started_at <= ? THEN ?
+         ELSE account_rate_limits.window_started_at
+       END
+     RETURNING attempts`,
+  ).bind(bucket, now, resetBefore, resetBefore, now).first<{ attempts: number }>();
+  return !!row && row.attempts <= AUTH_MAX_ATTEMPTS;
 }
