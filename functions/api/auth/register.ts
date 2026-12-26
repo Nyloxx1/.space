@@ -1,9 +1,10 @@
-import { blankProfile, createSession, hashPassword, newUserId, passwordCookie, validateRegistration, type AccountContext } from "../../lib/accounts";
+import { allowAuthAttempt, blankProfile, createSession, hashPassword, newUserId, passwordCookie, validateRegistration, type AccountContext } from "../../lib/accounts";
 import { isSameOrigin, jsonResponse } from "../../lib/shared";
 
 export async function onRequestPost({ request, env }: AccountContext): Promise<Response> {
   if (!isSameOrigin(request)) return jsonResponse({ error: "Forbidden." }, 403);
   if (!env.DB) return jsonResponse({ error: "Account storage is not configured." }, 503);
+  if (!await allowAuthAttempt(env.DB, request, "register")) return jsonResponse({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
   let body: unknown;
   try {
     const raw = await request.text();
